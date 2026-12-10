@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Letra Palco",
+  "name": "Letra Palco · Amanda Lopes",
   "short_name": "Letra Palco",
-  "description": "Letra da música em tela cheia, sincronizada e legível, para cantar no palco.",
+  "description": "Letras do show da Amanda Lopes, em tela cheia e sincronizadas, mesmo sem internet.",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "./",
@@ -13,14 +13,9 @@
     "standalone"
   ],
   "orientation": "any",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#070709",
+  "theme_color": "#070709",
   "icons": [
-    {
-      "src": "icons/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
-    },
     {
       "src": "icons/icon-192.png",
       "sizes": "192x192",

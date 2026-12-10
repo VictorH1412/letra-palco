@@ -13,6 +13,14 @@
   font-style: normal;
   font-display: swap;
 }
+/* Serifada elegante, só para a saudação (combina com o monograma AL da Amanda). */
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("../fonts/cormorant-garamond-latin-600-italic.woff2") format("woff2");
+  font-weight: 600;
+  font-style: italic;
+  font-display: swap;
+}
 /* OpenDyslexic só é baixada se a opção "Fonte para dislexia" for ligada. */
 @font-face {
   font-family: "OpenDyslexic";
@@ -47,20 +55,22 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #000000;
-  --surface: #121212;
-  --surface-2: #1d1d1d;
+  --bg: #070709;              /* o preto da identidade da Amanda */
+  --surface: #121215;
+  --surface-2: #1c1c21;
   --border: #6b6b6b;          /* bordas de controles: 3,9:1 sobre o preto */
   --border-subtle: #2a2a2a;
   --text: #ffffff;            /* 21:1 */
   --text-muted: #c7c7c7;      /* 12,4:1 */
   --upcoming: #ededed;        /* próximas linhas: 17,9:1 */
   --past: #9a9a9a;            /* linhas anteriores: 7,5:1 (ainda AAA) */
-  --accent: #ffc940;          /* linha atual: 13,7:1 */
-  --accent-bg: #ffc940;
-  --accent-ink: #000000;      /* texto sobre dourado: 13,7:1 */
-  --focus: #ffc940;
-  --focus-halo: rgba(255, 201, 64, 0.35);
+  --accent: #e8be4f;          /* linha atual (dourado da Amanda, mais vivo para o palco): 11,4:1 */
+  --accent-bg: #e2bc52;
+  --accent-ink: #000000;      /* texto sobre dourado: ≥ 9,9:1 */
+  --gold-grad: linear-gradient(135deg, #f5d77f 0%, #e2bc52 50%, #d4af37 100%);
+  --gold-line: linear-gradient(90deg, transparent, #996515 12%, #f5d77f 50%, #996515 88%, transparent);
+  --focus: #f5d77f;
+  --focus-halo: rgba(245, 215, 127, 0.35);
   --danger: #ff9b8f;          /* 10,3:1 */
   --backdrop: rgba(0, 0, 0, 0.78);
 }
@@ -78,8 +88,10 @@
   --upcoming: #1a1a1a;        /* 17,4:1 */
   --past: #595959;            /* 7,0:1 */
   --accent: #7a4a00;          /* linha atual: 7,5:1 */
-  --accent-bg: #ffc940;
+  --accent-bg: #e2bc52;
   --accent-ink: #000000;
+  --gold-grad: linear-gradient(135deg, #f5d77f 0%, #e2bc52 50%, #d4af37 100%);
+  --gold-line: linear-gradient(90deg, transparent, #996515 12%, #d4af37 50%, #996515 88%, transparent);
   --focus: #7a4a00;
   --focus-halo: rgba(122, 74, 0, 0.25);
   --danger: #a40e00;          /* 8:1 */
@@ -170,10 +182,10 @@ svg { flex: none; }
    Preto com um leve brilho dourado no alto; dourado só no que é ação principal. */
 :root,
 [data-theme="dark"] {
-  --glow: rgba(255, 201, 64, 0.13);
-  --card: #0e0e0e;
-  --card-hover: #171717;
-  --line: #2a2a2a;
+  --glow: rgba(212, 175, 55, 0.17);
+  --card: #0e0e11;
+  --card-hover: #17171b;
+  --line: #2a2a30;
 }
 [data-theme="light"] {
   --glow: rgba(255, 201, 64, 0.3);
@@ -193,7 +205,9 @@ svg { flex: none; }
     calc(24px + env(safe-area-inset-bottom))
     max(20px, env(safe-area-inset-left));
   background:
-    radial-gradient(1100px 520px at 50% -200px, var(--glow), transparent 70%),
+    radial-gradient(1000px 520px at 50% -180px, var(--glow), transparent 70%),
+    radial-gradient(700px 420px at 6% 104%, rgba(153, 101, 21, 0.13), transparent 70%),
+    radial-gradient(600px 380px at 98% 60%, rgba(212, 175, 55, 0.06), transparent 70%),
     var(--bg);
 }
 
@@ -214,17 +228,6 @@ svg { flex: none; }
   font-weight: 800;
   letter-spacing: -0.01em;
 }
-.brand-tile {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: var(--accent-bg);
-  color: #000;
-  box-shadow: 0 8px 28px rgba(255, 201, 64, 0.28);
-}
-.brand-tile svg { width: 24px; height: 24px; }
 .chip {
   display: inline-flex;
   align-items: center;
@@ -243,8 +246,8 @@ svg { flex: none; }
 .home {
   width: min(760px, 100%);
   display: grid;
-  gap: 36px;
-  padding-top: clamp(20px, 7vh, 72px);
+  gap: 34px;
+  padding-top: clamp(8px, 3vh, 36px);
 }
 
 /* Busca */
@@ -1014,6 +1017,165 @@ kbd {
   .transport-hint, .progress { display: none; }
   .appbar { padding-top: 10px; }
   .home { padding-top: 12px; }
+}
+
+/* =================== IDENTIDADE AMANDA LOPES =================== */
+/* Tudo o que vem da vinheta dela: logo AL, foto no anel dourado, ondas sonoras,
+   linha com estrela e o dourado (#F5D77F / #D4AF37 / #996515) sobre o preto #070709. */
+
+/* Dourado em degradê nos botões principais (texto preto: contraste ≥ 9,9:1) */
+.btn-primary, .ctrl-primary, .badge-synced,
+.segmented input:checked + label,
+.manual-entry.is-prominent .btn,
+.switch input:checked { background-image: var(--gold-grad); }
+.ctrl-primary { box-shadow: 0 8px 28px rgba(212, 175, 55, 0.22); }
+
+/* Barrinhas de "ondas sonoras" da vinheta */
+.wave {
+  height: 28px;
+  background: var(--gold-line);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20x%3D%222%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213.0%22%20width%3D%222%22%20height%3D%2214%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2215.0%22%20width%3D%222%22%20height%3D%2210%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%229.0%22%20width%3D%222%22%20height%3D%2222%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2214.0%22%20width%3D%222%22%20height%3D%2212%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%225.0%22%20width%3D%222%22%20height%3D%2230%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2212.0%22%20width%3D%222%22%20height%3D%2216%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2244%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%227.0%22%20width%3D%222%22%20height%3D%2226%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2256%22%20y%3D%2211.0%22%20width%3D%222%22%20height%3D%2218%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2262%22%20y%3D%222.0%22%20width%3D%222%22%20height%3D%2236%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2268%22%20y%3D%2213.0%22%20width%3D%222%22%20height%3D%2214%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2274%22%20y%3D%2215.0%22%20width%3D%222%22%20height%3D%2210%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%228.0%22%20width%3D%222%22%20height%3D%2224%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2286%22%20y%3D%2214.0%22%20width%3D%222%22%20height%3D%2212%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%224.0%22%20width%3D%222%22%20height%3D%2232%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2298%22%20y%3D%2210.0%22%20width%3D%222%22%20height%3D%2220%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22104%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22110%22%20y%3D%2212.0%22%20width%3D%222%22%20height%3D%2216%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22116%22%20y%3D%226.0%22%20width%3D%222%22%20height%3D%2228%22%20rx%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x center / 120px 100%;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20x%3D%222%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213.0%22%20width%3D%222%22%20height%3D%2214%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2215.0%22%20width%3D%222%22%20height%3D%2210%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%229.0%22%20width%3D%222%22%20height%3D%2222%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2214.0%22%20width%3D%222%22%20height%3D%2212%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%225.0%22%20width%3D%222%22%20height%3D%2230%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2212.0%22%20width%3D%222%22%20height%3D%2216%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2244%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%227.0%22%20width%3D%222%22%20height%3D%2226%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2256%22%20y%3D%2211.0%22%20width%3D%222%22%20height%3D%2218%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2262%22%20y%3D%222.0%22%20width%3D%222%22%20height%3D%2236%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2268%22%20y%3D%2213.0%22%20width%3D%222%22%20height%3D%2214%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2274%22%20y%3D%2215.0%22%20width%3D%222%22%20height%3D%2210%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%228.0%22%20width%3D%222%22%20height%3D%2224%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2286%22%20y%3D%2214.0%22%20width%3D%222%22%20height%3D%2212%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%224.0%22%20width%3D%222%22%20height%3D%2232%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2298%22%20y%3D%2210.0%22%20width%3D%222%22%20height%3D%2220%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22104%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22110%22%20y%3D%2212.0%22%20width%3D%222%22%20height%3D%2216%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22116%22%20y%3D%226.0%22%20width%3D%222%22%20height%3D%2228%22%20rx%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x center / 120px 100%;
+  opacity: 0.75;
+}
+
+/* Barra do topo: monograma AL + nome do app */
+.brand-mark-img { height: 34px; width: auto; display: block; }
+.appbar-brand span {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+[data-theme="light"] .brand-mark-img,
+[data-theme="light"] .stage-mark { background: #070709; border-radius: 10px; padding: 4px 8px; box-sizing: content-box; }
+
+/* Cabeçalho da artista: foto com anel dourado + logo */
+.artist {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(20px, 5vw, 56px);
+}
+.artist-photo-ring {
+  flex: none;
+  width: clamp(120px, 21vw, 196px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 4px;
+  background: conic-gradient(from 210deg, #996515, #f5d77f, #d4af37, #996515, #f5d77f, #996515);
+  box-shadow:
+    0 0 0 10px rgba(212, 175, 55, 0.05),
+    0 0 0 22px rgba(212, 175, 55, 0.03),
+    0 0 70px rgba(212, 175, 55, 0.18);
+}
+.artist-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3px solid var(--bg);
+  object-fit: cover;
+}
+.artist-logo-plate { min-width: 0; }
+.artist-logo { display: block; width: clamp(230px, 44vw, 430px); height: auto; }
+[data-theme="light"] .artist-logo-plate { background: #070709; border-radius: 20px; padding: 12px 18px; }
+
+/* Saudação com assinatura serifada (dourado 11,4:1) */
+.greeting {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.55rem, 4vw, 2.05rem);
+  line-height: 1.1;
+  color: var(--accent);
+}
+.hero .search { text-align: center; }
+.hero .search-input { text-align: left; }
+
+/* Estrela da linha do logo, antes dos títulos */
+.title-star svg { width: 0.75em; height: 0.75em; color: var(--accent); margin-right: 0.45em; vertical-align: 0.04em; }
+
+/* Rodapé: ondas + Instagram dela */
+.site-footer { display: grid; gap: 14px; justify-items: center; }
+.footer-wave { width: min(560px, 90%); }
+.instagram {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.instagram:hover { border-color: var(--border); }
+.instagram svg { width: 22px; height: 22px; color: var(--accent); }
+
+/* Palco: monograma no meio da barra (telas grandes) */
+.top-spacer { display: flex; justify-content: center; align-items: center; min-width: 0; overflow: hidden; }
+.stage-mark { display: block; width: 84px; max-width: 100%; height: auto; }
+@media (max-width: 1000px) { .stage-mark { display: none; } }
+
+/* Progresso da música em "ondas sonoras" douradas */
+.progress {
+  height: 16px;
+  border-radius: 0;
+  background: var(--line);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20x%3D%222%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213.0%22%20width%3D%222%22%20height%3D%2214%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2215.0%22%20width%3D%222%22%20height%3D%2210%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%229.0%22%20width%3D%222%22%20height%3D%2222%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2214.0%22%20width%3D%222%22%20height%3D%2212%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%225.0%22%20width%3D%222%22%20height%3D%2230%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2212.0%22%20width%3D%222%22%20height%3D%2216%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2244%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%227.0%22%20width%3D%222%22%20height%3D%2226%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2256%22%20y%3D%2211.0%22%20width%3D%222%22%20height%3D%2218%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2262%22%20y%3D%222.0%22%20width%3D%222%22%20height%3D%2236%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2268%22%20y%3D%2213.0%22%20width%3D%222%22%20height%3D%2214%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2274%22%20y%3D%2215.0%22%20width%3D%222%22%20height%3D%2210%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%228.0%22%20width%3D%222%22%20height%3D%2224%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2286%22%20y%3D%2214.0%22%20width%3D%222%22%20height%3D%2212%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%224.0%22%20width%3D%222%22%20height%3D%2232%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2298%22%20y%3D%2210.0%22%20width%3D%222%22%20height%3D%2220%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22104%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22110%22%20y%3D%2212.0%22%20width%3D%222%22%20height%3D%2216%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22116%22%20y%3D%226.0%22%20width%3D%222%22%20height%3D%2228%22%20rx%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x left center / 60px 100%;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2040%22%20preserveAspectRatio%3D%22none%22%3E%3Crect%20x%3D%222%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2213.0%22%20width%3D%222%22%20height%3D%2214%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2215.0%22%20width%3D%222%22%20height%3D%2210%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2220%22%20y%3D%229.0%22%20width%3D%222%22%20height%3D%2222%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2226%22%20y%3D%2214.0%22%20width%3D%222%22%20height%3D%2212%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%225.0%22%20width%3D%222%22%20height%3D%2230%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2238%22%20y%3D%2212.0%22%20width%3D%222%22%20height%3D%2216%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2244%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2250%22%20y%3D%227.0%22%20width%3D%222%22%20height%3D%2226%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2256%22%20y%3D%2211.0%22%20width%3D%222%22%20height%3D%2218%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2262%22%20y%3D%222.0%22%20width%3D%222%22%20height%3D%2236%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2268%22%20y%3D%2213.0%22%20width%3D%222%22%20height%3D%2214%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2274%22%20y%3D%2215.0%22%20width%3D%222%22%20height%3D%2210%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%228.0%22%20width%3D%222%22%20height%3D%2224%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2286%22%20y%3D%2214.0%22%20width%3D%222%22%20height%3D%2212%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2292%22%20y%3D%224.0%22%20width%3D%222%22%20height%3D%2232%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%2298%22%20y%3D%2210.0%22%20width%3D%222%22%20height%3D%2220%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22104%22%20y%3D%2216.0%22%20width%3D%222%22%20height%3D%228%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22110%22%20y%3D%2212.0%22%20width%3D%222%22%20height%3D%2216%22%20rx%3D%221%22%2F%3E%3Crect%20x%3D%22116%22%20y%3D%226.0%22%20width%3D%222%22%20height%3D%2228%22%20rx%3D%221%22%2F%3E%3C%2Fsvg%3E") repeat-x left center / 60px 100%;
+}
+.progress-bar { background: var(--gold-grad); border-radius: 0; }
+
+/* Abertura: o logo acende como na vinheta */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 26px;
+  background: #070709;
+  cursor: pointer;
+  animation: splash-out 0.45s ease 1.5s forwards;
+}
+.splash-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(640px 320px at 50% 46%, rgba(212, 175, 55, 0.2), transparent 70%);
+  animation: splash-fade 1.2s ease both;
+}
+.splash-logo {
+  position: relative;
+  width: min(560px, 78vw);
+  height: auto;
+  animation: splash-logo 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.splash-wave { position: relative; width: min(620px, 84vw); animation: splash-fade 0.9s ease 0.35s both; }
+@keyframes splash-logo {
+  from { opacity: 0; transform: scale(0.94); filter: blur(8px) brightness(1.6); }
+  60% { filter: blur(0) brightness(1.25); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes splash-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+[data-splash="off"] .splash, [data-motion="reduce"] .splash { display: none; }
+
+@media (max-width: 560px) {
+  .artist { flex-direction: column; gap: 12px; }
+  .artist-photo-ring { width: 104px; }
+  .artist-logo { width: min(300px, 78vw); }
+  .brand-mark-img { height: 30px; }
+}
+@media (max-height: 520px) {
+  .artist-photo-ring { width: 96px; }
+  .artist-logo { width: 240px; }
 }
 
 /* ---------- Menos movimento ---------- */

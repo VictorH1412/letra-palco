@@ -12,6 +12,16 @@ export const APP_URL = 'https://victorh1412.github.io/letra-palco/';
 /** Identificação enviada ao LRCLIB no header "Lrclib-Client" (pedido da própria API). */
 export const LRCLIB_CLIENT = `${APP_NAME} v${APP_VERSION} (${APP_URL})`;
 
+/**
+ * Identidade da artista. Para usar o Letra Palco com outra cantora, troque estes
+ * dados e os arquivos da pasta brand/ (logo, monograma e foto) e icons/.
+ */
+export const ARTIST = Object.freeze({
+  name: 'Amanda Lopes',
+  firstName: 'Amanda',
+  instagram: 'lopesamand_',
+});
+
 /** Endereço da API aberta do LRCLIB (não precisa de chave). */
 export const LRCLIB_BASE = 'https://lrclib.net/api';
 

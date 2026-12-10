@@ -14,6 +14,9 @@
       ? s.reduceMotion
       : window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     d.setAttribute('data-motion', reduce ? 'reduce' : 'full');
+    // A abertura com o logo aparece só na primeira vez que o app abre (por sessão).
+    if (sessionStorage.getItem('letra-palco:abertura')) d.setAttribute('data-splash', 'off');
+    else sessionStorage.setItem('letra-palco:abertura', '1');
   } catch (e) {
     /* sem localStorage: segue com o padrão */
   }

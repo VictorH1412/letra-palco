@@ -11,6 +11,7 @@ import { $, $$, toast, announce, isEditable, decimal } from './ui.js';
 import { createRepertoire, keyForLrclib, newPastedKey, STORAGE_KEY as REPERTOIRE_KEY } from './repertoire.js';
 import { formatOffset, formatStep } from './lrc.js';
 import { setupInstall } from './install.js';
+import { ARTIST } from './config.js';
 
 /* ------------------------------- estado geral ------------------------------ */
 
@@ -357,7 +358,7 @@ function showSearch() {
   closeSettings({ returnFocus: false });
   views.stage.hidden = true;
   views.search.hidden = false;
-  document.title = 'Letra Palco';
+  document.title = `${ARTIST.name} · Letra Palco`;
   releaseWakeLock();
   search.focus();
 }
@@ -1020,6 +1021,29 @@ setupInstall(
   },
   { toast },
 );
+
+/* --------------------------- identidade da artista --------------------------- */
+
+/** "Bom dia / Boa tarde / Boa noite, Amanda" conforme a hora do aparelho. */
+function greet() {
+  const h = new Date().getHours();
+  const part = h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
+  $('#greeting').textContent = `${part}, ${ARTIST.firstName}`;
+}
+greet();
+
+/** Abertura com o logo: some sozinha em 1,5 s, com um toque, ou nem aparece (menos movimento). */
+const splash = $('#splash');
+if (splash) {
+  const hideSplash = () => splash.remove();
+  if (document.documentElement.dataset.splash === 'off' || effectiveReduceMotion(settings)) hideSplash();
+  else {
+    splash.addEventListener('animationend', (e) => {
+      if (e.animationName === 'splash-out') hideSplash();
+    });
+    splash.addEventListener('click', hideSplash);
+  }
+}
 
 /* ----------------------------------- início ----------------------------------- */
 

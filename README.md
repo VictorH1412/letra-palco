@@ -8,6 +8,17 @@ Site para a cantora ler a letra durante o show sem se perder. Ela digita o nome 
 - Feito para **tablet** (iPad e Android), mas também funciona em celular e notebook.
 - Site estático: HTML, CSS e JavaScript puro. Não precisa de build.
 
+## Identidade da Amanda Lopes
+
+Esta versão está com a cara da cantora **Amanda Lopes**, tirada da vinheta dela:
+
+- **Abertura:** o logo AL acende quando o app abre (uma vez por sessão; um toque pula; não aparece com "menos movimento").
+- **Tela inicial:** foto no anel dourado, logo AL + AMANDA LOPES, saudação "Bom dia / Boa tarde / Boa noite, Amanda" e o Instagram **@lopesamand_** no rodapé.
+- **Cores:** o preto `#070709` e os dourados `#F5D77F` / `#D4AF37` / `#996515` da identidade dela. A linha atual usa um dourado mais vivo (`#E8BE4F`, contraste 11,4:1), para ler bem no palco.
+- **Detalhes:** as barrinhas de "ondas sonoras" da vinheta viram a barra de progresso da música, a estrela da linha do logo enfeita os títulos e o monograma AL é o ícone do app.
+
+Para usar com outra artista, troque `ARTIST` em `js/config.js` e os arquivos de `brand/` (logo, monograma e foto) e `icons/`.
+
 ## Como usar no show
 
 1. Digite a música ou o artista. Os resultados aparecem enquanto você digita.
@@ -146,6 +157,7 @@ A tela sempre acesa depende do navegador (no iPhone, iOS 16.4 ou mais novo). Qua
 | `js/stage.js` | Modo palco: cronômetro, linha atual, rolagem suave, rolagem livre |
 | `js/settings.js` | Preferências (tamanho, espaçamento, tema, fonte para dislexia), guardadas só no aparelho |
 | `js/repertoire.js` | **Meu repertório**: músicas salvas no aparelho, ordem do show, sincronia e modo de cada uma |
+| `brand/` | Logo AL + AMANDA LOPES, monograma AL e foto da Amanda (tirados da vinheta, com fundo transparente) |
 | `js/install.js` | Botão **Instalar app** (Android) e passo a passo do iPad; some quando já está aberto pelo ícone |
 | `sw.js` | Service worker: guarda os arquivos do site no aparelho para abrir sem internet. Não guarda respostas do LRCLIB |
 | `js/app.js` | Liga tudo: atalhos, tela cheia, tela sempre acesa (Wake Lock), voltar do celular |
@@ -180,4 +192,6 @@ O teste no navegador também simula tablets (iPad Pro 11, iPad Mini e Galaxy Tab
 - Letras: [LRCLIB](https://lrclib.net), buscadas em tempo real e com o crédito mostrado na tela.
 - Fonte: Atkinson Hyperlegible Next (Braille Institute), licença SIL OFL 1.1.
 - Fonte para dislexia: OpenDyslexic (Abbie Gonzalez), licença SIL OFL 1.1.
+- Fonte da saudação: Cormorant Garamond, licença SIL OFL 1.1.
+- Logo, monograma e foto: identidade visual da Amanda Lopes, usados com a autorização dela; não fazem parte da licença MIT do código.
 - Código: licença MIT.

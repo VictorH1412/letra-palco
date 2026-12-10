@@ -9,7 +9,7 @@
  *
  * Ao publicar uma versão nova, troque VERSION para limpar a cópia antiga.
  */
-const VERSION = '2026-12-10d';
+const VERSION = '2026-12-10e';
 const CACHE = `letra-palco-${VERSION}`;
 
 const SHELL = [
@@ -29,13 +29,17 @@ const SHELL = [
   'js/stage.js',
   'js/ui.js',
   'fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2',
+  'fonts/cormorant-garamond-latin-600-italic.woff2',
   'fonts/opendyslexic-latin-400-normal.woff2',
   'fonts/opendyslexic-latin-700-normal.woff2',
-  'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
+  'icons/favicon-64.png',
+  'brand/logo-amanda-lopes.webp',
+  'brand/al-mark.webp',
+  'brand/amanda.webp',
 ];
 
 const INDEX_URL = new URL('index.html', self.registration.scope).href;

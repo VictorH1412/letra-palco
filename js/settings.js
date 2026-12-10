@@ -90,5 +90,5 @@ export function applySettings(s) {
   root.style.setProperty('--lyric-size', `${s.fontSize}px`);
   root.style.setProperty('--lyric-gap', String(s.spacing));
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = s.theme === 'light' ? '#ffffff' : '#000000';
+  if (meta) meta.content = s.theme === 'light' ? '#ffffff' : '#070709';
 }

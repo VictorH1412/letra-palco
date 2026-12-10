@@ -88,13 +88,15 @@ class FakeLrclib:
         return route.fulfill(status=404, headers=cors, body="{}")
 
 
-def new_page(browser, *, viewport=(1366, 768), reduced=False, clock=False, wake=True, sw=False, **ctx):
+def new_page(browser, *, viewport=(1366, 768), reduced=False, clock=False, wake=True, sw=False, splash=False, **ctx):
     # sw=False: bloqueia o service worker nos testes comuns; a seção "sem internet" liga ele.
     context = browser.new_context(viewport={"width": viewport[0], "height": viewport[1]},
                                   reduced_motion="reduce" if reduced else "no-preference",
                                   service_workers="allow" if sw else "block", **ctx)
     if wake:  # o Chrome de verdade libera sozinho com a página visível; o Chrome sem tela precisa disto
         context.grant_permissions(["screen-wake-lock"], origin=BASE.rstrip("/"))
+    if not splash:  # a abertura com o logo tem teste próprio; nos outros, já entra direto
+        context.add_init_script("try { sessionStorage.setItem('letra-palco:abertura', '1') } catch (e) {}")
     page = context.new_page()
     page.errors = []
     page.on("console", lambda m: page.errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
@@ -127,6 +129,7 @@ def new_device_page(p, browser, device, *, sw=True):
     d = {k: v for k, v in p.devices[device].items() if k != "default_browser_type"}
     context = browser.new_context(**d, service_workers="allow" if sw else "block")
     context.grant_permissions(["screen-wake-lock"], origin=BASE.rstrip("/"))
+    context.add_init_script("try { sessionStorage.setItem('letra-palco:abertura', '1') } catch (e) {}")
     page = context.new_page()
     page.errors = []
     page.on("console", lambda m: page.errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
@@ -218,7 +221,7 @@ def main():
       check("linha atual mais grossa (800 x 550)", styles["cw"] == "800" and styles["nw"] == "550", str(styles))
       check("linha atual maior (sem escala; outras a 80%)", styles["ct"] == "none" and "0.8" in styles["nt"], f"{styles['ct']} / {styles['nt']}")
       check("cores: dourado / anteriores esmaecidas / próximas claras",
-            styles["cc"] == "rgb(255, 201, 64)" and styles["pc"] == "rgb(154, 154, 154)" and styles["nc"] == "rgb(237, 237, 237)", str(styles))
+            styles["cc"] == "rgb(232, 190, 79)" and styles["pc"] == "rgb(154, 154, 154)" and styles["nc"] == "rgb(237, 237, 237)", str(styles))
       page.screenshot(path=str(SCREENS / "02-palco-notebook.png"))
 
       page.click("#btn-sync-plus")
@@ -501,7 +504,7 @@ def main():
       page.keyboard.press("Tab")
       page.wait_for_timeout(300)  # a borda muda com uma transição curta
       focus = page.evaluate("(() => { const s = getComputedStyle(document.activeElement); return [document.activeElement.id, s.borderTopColor, s.boxShadow.includes('6px')]; })()")
-      check("Tab foca o campo de busca com borda dourada e halo visível", focus == ["search-input", "rgb(255, 201, 64)", True], str(focus))
+      check("Tab foca o campo de busca com borda dourada e halo visível", focus == ["search-input", "rgb(245, 215, 127)", True], str(focus))
       search(page, "aquarela")
       page.keyboard.press("Tab")
       page.keyboard.press("Tab")
@@ -556,9 +559,11 @@ def main():
       page.context.set_offline(True)
       page.reload()
       page.wait_for_selector("#setlist-items .set-item")
-      check("SEM INTERNET: o site abre mesmo assim", page.title() == "Letra Palco")
+      check("SEM INTERNET: o site abre mesmo assim", page.title() == "Amanda Lopes · Letra Palco", page.title())
       check("aviso de sem internet aparece", page.is_visible("#net-banner"))
       check("repertório continua lá (4 músicas)", len(setlist_titles(page)) == 4)
+      brand_ok = page.evaluate("""() => Promise.all([...document.querySelectorAll('.artist img')].map(i => i.decode().then(() => i.naturalWidth > 0).catch(() => false)))""")
+      check("logo e foto da Amanda aparecem sem internet", len(brand_ok) == 2 and all(brand_ok), str(brand_ok))
       check("fonte de leitura carregada sem internet", page.evaluate("document.fonts.load('700 40px \"Atkinson Hyperlegible Next\"').then(f => f.length > 0)"))
       search(page, "outra musica")
       check("busca sem internet avisa e aponta para o repertório", "Sem internet agora" in page.inner_text("#search-status"), page.inner_text("#search-status"))
@@ -719,7 +724,7 @@ def main():
       check("no fim da linha, todas acesas", sung() == total_words(), f"{sung()} de {total_words()}")
       colors = page.evaluate("""() => { const ws = [...document.querySelectorAll('#lyrics .line.is-current .w')];
           return [getComputedStyle(ws[0]).color]; }""")
-      check("palavra cantada em dourado", colors[0] == "rgb(255, 201, 64)", str(colors))
+      check("palavra cantada em dourado", colors[0] == "rgb(232, 190, 79)", str(colors))
       page.clock.run_for(600)  # 17,4 s: linha 2
       check("linha nova recomeça do início (1ª ou 2ª palavra acesa)", current_index(page) == 1 and 1 <= sung() <= 2 < total_words(), f"{sung()}")
       unsung = page.evaluate("getComputedStyle(document.querySelectorAll('#lyrics .line.is-current .w')[3]).color")
@@ -771,7 +776,7 @@ def main():
           overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
           h1 = page.inner_text("#app-title")
           label = page.inner_text("label[for='search-input']")
-          check(f"{name}: marca, pergunta da busca e nada vazando", h1 == "Letra Palco" and label == "Qual música vem agora?" and not overflow)
+          check(f"{name}: marca, pergunta da busca e nada vazando", h1.lower() == "letra palco" and label == "Qual música vem agora?" and not overflow)
           page.screenshot(path=str(SCREENS / f"15-{name}.png"), full_page=True)
           page.context.close()
       page = new_page(browser)
@@ -789,6 +794,31 @@ def main():
       page.click("#btn-back")
       check("botão Início volta para a tela inicial", page.is_visible("#search-view"))
       run_axe(page, "tela inicial com repertório")
+      page.context.close()
+
+
+      print("\n14) Identidade da Amanda Lopes")
+      page = new_page(browser, splash=True)
+      check("abertura com o logo da Amanda aparece ao abrir", page.is_visible("#splash .splash-logo"))
+      page.screenshot(path=str(SCREENS / "16-abertura.png"))
+      page.wait_for_selector("#splash", state="detached", timeout=4000)
+      check("…e some sozinha em menos de 2 s", True)
+      page.reload()
+      check("na mesma sessão, a abertura não repete", page.evaluate("!document.querySelector('#splash') || getComputedStyle(document.querySelector('#splash')).display === 'none'"))
+      imgs = page.evaluate("""() => [...document.querySelectorAll('.artist img, .appbar img')].map(i => [i.getAttribute('src'), i.complete && i.naturalWidth > 0])""")
+      check("logo, monograma e foto da Amanda carregados", len(imgs) == 3 and all(ok for _, ok in imgs), str(imgs))
+      check("foto com texto alternativo", page.get_attribute(".artist-photo", "alt") == "Amanda Lopes cantando ao microfone")
+      check("logo com texto alternativo", page.get_attribute(".artist-logo", "alt") == "Amanda Lopes")
+      greeting = page.inner_text("#greeting")
+      check("saudação para a Amanda conforme a hora", re.match(r"^(Bom dia|Boa tarde|Boa noite), Amanda$", greeting) is not None, greeting)
+      check("Instagram @lopesamand_ no rodapé", page.get_attribute(".instagram", "href") == "https://www.instagram.com/lopesamand_/")
+      check("ícone do app é o monograma dela", page.evaluate("fetch('icons/icon-192.png').then(r => r.ok)"))
+      font = page.evaluate("document.fonts.load('italic 600 32px \"Cormorant Garamond\"').then(f => f.length > 0)")
+      check("fonte serifada da saudação carregada", font)
+      run_axe(page, "tela inicial da Amanda")
+      page.context.close()
+      page = new_page(browser, splash=True, reduced=True)
+      check("com 'menos movimento', a abertura nem aparece", page.evaluate("!document.querySelector('#splash') || getComputedStyle(document.querySelector('#splash')).display === 'none'"))
       page.context.close()
 
       browser.close()

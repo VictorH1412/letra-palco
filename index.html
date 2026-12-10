@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Letra Palco</title>
-  <meta name="description" content="Busque a música e leia a letra em tela cheia, animada e sincronizada, para cantar no palco sem se perder.">
-  <meta name="theme-color" content="#000000">
+  <title>Amanda Lopes · Letra Palco</title>
+  <meta name="description" content="Letras do show da Amanda Lopes: busque a música e leia a letra em tela cheia, sincronizada, sem se perder no palco.">
+  <meta name="theme-color" content="#070709">
   <meta name="color-scheme" content="dark light">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Letra Palco">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-64.png" type="image/png">
+  <link rel="preload" href="brand/logo-amanda-lopes.webp" as="image" type="image/webp">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://lrclib.net" crossorigin>
@@ -21,14 +22,18 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
+  <!-- Abertura: o logo da Amanda acende como na vinheta (1,5 s; pula com um toque; some se o aparelho pedir menos movimento) -->
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash-glow"></div>
+    <img src="brand/logo-amanda-lopes.webp" alt="" class="splash-logo" width="960" height="547">
+    <div class="wave splash-wave"></div>
+  </div>
   <!-- =========================== TELA 1: INÍCIO =========================== -->
   <main id="search-view" class="view search-view" aria-labelledby="app-title">
     <header class="appbar">
       <h1 id="app-title" class="appbar-brand">
-        <span class="brand-tile" aria-hidden="true">
-          <svg viewBox="0 0 32 32" focusable="false"><path d="M12 6v14.2A5 5 0 1 0 14 24V11.5l12-3.2V18a5 5 0 1 0 2 4V3L12 6Z" fill="currentColor"/></svg>
-        </span>
-        Letra Palco
+        <img src="brand/al-mark.webp" alt="" class="brand-mark-img" width="480" height="237">
+        <span>Letra Palco</span>
       </h1>
       <p id="offline-ready" class="chip" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 16.2 4.8 11.5l-1.4 1.4 6.1 6.1L21 7.5l-1.4-1.4L9.5 16.2Z" fill="currentColor"/></svg>
@@ -37,27 +42,21 @@
     </header>
 
     <div class="home">
-      <!-- Instalar como app (ícone na tela inicial) -->
-      <section id="install-card" class="install-card" aria-labelledby="install-title" hidden>
-        <img src="icons/icon-192.png" alt="" class="install-icon" width="48" height="48">
-        <div class="install-text">
-          <h2 id="install-title">Instale o app neste aparelho</h2>
-          <p>Abre com um toque no ícone, em tela cheia e sem internet.</p>
-          <ol id="install-apple-steps" class="install-steps" hidden>
-            <li>Toque em <strong>Compartilhar</strong>
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 16.7 7.3l-1.4 1.4L13 6.4V15h-2V6.4L8.7 8.7 7.3 7.3 12 2.6ZM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1Z" fill="currentColor"/></svg></li>
-            <li>Escolha <strong>Adicionar à Tela de Início</strong></li>
-          </ol>
+
+      <!-- Identidade da artista: foto com anel dourado + logo, como na vinheta -->
+      <section class="artist" aria-label="Amanda Lopes">
+        <div class="artist-photo-ring">
+          <img src="brand/amanda.webp" alt="Amanda Lopes cantando ao microfone" class="artist-photo" width="480" height="480">
         </div>
-        <div class="install-actions">
-          <button type="button" id="btn-install" class="btn btn-primary btn-sm" hidden>Instalar app</button>
-          <button type="button" id="install-dismiss" class="btn btn-quiet btn-sm">Agora não</button>
+        <div class="artist-logo-plate">
+          <img src="brand/logo-amanda-lopes.webp" alt="Amanda Lopes" class="artist-logo" width="960" height="547">
         </div>
       </section>
 
       <!-- Busca: o principal da tela -->
       <section class="hero" aria-label="Buscar música">
         <form id="search-form" class="search" role="search" autocomplete="off">
+          <p id="greeting" class="greeting">Boa noite, Amanda</p>
           <label for="search-input" class="hero-title">Qual música vem agora?</label>
           <div class="search-box">
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -94,11 +93,29 @@
         </div>
       </section>
 
+      <!-- Instalar como app (ícone na tela inicial) -->
+      <section id="install-card" class="install-card" aria-labelledby="install-title" hidden>
+        <img src="icons/icon-192.png" alt="" class="install-icon" width="48" height="48">
+        <div class="install-text">
+          <h2 id="install-title">Instale o app neste aparelho</h2>
+          <p>Abre com um toque no ícone, em tela cheia e sem internet.</p>
+          <ol id="install-apple-steps" class="install-steps" hidden>
+            <li>Toque em <strong>Compartilhar</strong>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 16.7 7.3l-1.4 1.4L13 6.4V15h-2V6.4L8.7 8.7 7.3 7.3 12 2.6ZM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1Z" fill="currentColor"/></svg></li>
+            <li>Escolha <strong>Adicionar à Tela de Início</strong></li>
+          </ol>
+        </div>
+        <div class="install-actions">
+          <button type="button" id="btn-install" class="btn btn-primary btn-sm" hidden>Instalar app</button>
+          <button type="button" id="install-dismiss" class="btn btn-quiet btn-sm">Agora não</button>
+        </div>
+      </section>
+
       <!-- Repertório salvo neste aparelho -->
       <section id="setlist" class="setlist" aria-labelledby="setlist-title">
         <div class="setlist-head">
           <div class="setlist-heading">
-            <h2 id="setlist-title">Meu repertório</h2>
+            <h2 id="setlist-title"><span class="title-star"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5c.5 5.6 4.9 10 10.5 10.5-5.6.5-10 4.9-10.5 10.5C11.5 16.9 7.1 12.5 1.5 12 7.1 11.5 11.5 7.1 12 1.5Z" fill="currentColor"/></svg></span>Meu repertório</h2>
             <span id="setlist-count" class="setlist-count"></span>
           </div>
           <div class="setlist-tools">
@@ -118,6 +135,8 @@
     </div>
 
     <footer class="site-footer">
+      <div class="wave footer-wave" aria-hidden="true"></div>
+      <a class="instagram" href="https://www.instagram.com/lopesamand_/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2Zm0 2A3.5 3.5 0 0 0 4 7.5v9A3.5 3.5 0 0 0 7.5 20h9a3.5 3.5 0 0 0 3.5-3.5v-9A3.5 3.5 0 0 0 16.5 4h-9ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.3-3.3a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4Z" fill="currentColor"/></svg><span>@lopesamand_</span></a>
       <p>Letras: <a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>, buscadas na hora · As músicas salvas ficam só neste aparelho · Sem cadastro e sem anúncios</p>
     </footer>
   </main>
@@ -165,7 +184,7 @@
         </button>
       </div>
 
-      <span class="top-spacer" aria-hidden="true"></span>
+      <span class="top-spacer" aria-hidden="true"><img src="brand/al-mark.webp" alt="" class="stage-mark" width="480" height="237"></span>
 
       <span id="wake-pill" class="pill" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm-1-5h2v3h-2V2Zm0 17h2v3h-2v-3ZM2 11h3v2H2v-2Zm17 0h3v2h-3v-2ZM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1Zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1ZM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4ZM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4Z" fill="currentColor"/></svg>
