@@ -539,7 +539,7 @@ svg { flex: none; }
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   background: var(--bg);
   height: 100dvh;
   overflow: hidden;
@@ -559,10 +559,43 @@ svg { flex: none; }
   background: var(--bg);
   z-index: 3;
 }
-.stage-info { flex: 1; min-width: 0; }
-.stage-title, .stage-artist { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stage-title { font-size: 1.2rem; font-weight: 800; }
-.stage-artist { color: var(--text-muted); font-size: 1rem; }
+.top-spacer { flex: 1 1 0; }
+.top-spacer-start { flex: 0 0 0; }
+
+/* Faixa "qual música é e quem canta": sempre visível entre a barra de cima e a letra */
+.song-banner { background: var(--bg); border-bottom: 1px solid var(--border-subtle); z-index: 2; }
+.song-banner-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+  padding: 10px clamp(14px, 5vw, 72px) 10px calc(clamp(14px, 5vw, 72px) + 0.4 * var(--lyric-size));
+}
+[data-align="center"] .song-banner-inner { justify-content: center; text-align: center; padding-left: clamp(14px, 5vw, 72px); }
+.stage-title {
+  font-size: clamp(1.25rem, 2.8vw, 1.7rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.stage-artist {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.stage-artist svg { width: 1.1em; height: 1.1em; color: var(--accent-bg); }
+[data-theme="light"] .stage-artist svg { color: var(--accent); }
 .stage-tools { display: flex; gap: 8px; }
 
 .pill {
@@ -933,8 +966,9 @@ kbd {
   }
 }
 @media (max-width: 460px) {
-  .stage-info { display: none !important; }
   .stage-top { justify-content: space-between; }
+  .top-spacer-start { flex: 1 1 0; }
+  .song-banner-inner { padding: 8px 14px; justify-content: center; text-align: center; }
   .stage-top .ctrl { min-width: 48px; min-height: 48px; padding: 0 8px; }
   .song-nav { gap: 4px; }
   /* "Próxima" vira só a seta; o nome continua para leitor de tela */
@@ -957,8 +991,9 @@ kbd {
   .stage-top { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; }
   .stage-top .ctrl { min-height: 48px; min-width: 48px; }
   .stage-top .ctrl-label { display: none; }
-  .stage-title { font-size: 1.05rem; }
-  .stage-artist { font-size: 0.9rem; }
+  .song-banner-inner { padding-top: 4px; padding-bottom: 4px; }
+  .stage-title { font-size: 1.1rem; -webkit-line-clamp: 1; }
+  .stage-artist { font-size: 0.95rem; }
   /* Controles numa linha só: informações à esquerda, botões à direita */
   .transport {
     grid-template-columns: minmax(0, 1fr) auto;

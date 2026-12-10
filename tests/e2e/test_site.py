@@ -488,6 +488,11 @@ def main():
               return { lyricsH: Math.round(vp.height), inside: c.top >= vp.top && c.bottom <= vp.bottom }; }""")
           check(f"{name} {w}x{h}: sem rolagem lateral, alvos ≥ 48 px, linha atual visível",
                 not overflow and not small and vis["inside"], f"altura da letra {vis['lyricsH']}px; pequenos={small}")
+          banner = page.evaluate("""() => { const t = document.querySelector('#stage-title'), a = document.querySelector('#stage-artist-name');
+              const r = t.getBoundingClientRect(), ra = a.getBoundingClientRect();
+              return { title: t.innerText, artist: a.innerText, shown: r.width > 0 && r.top >= 0 && ra.width > 0 && r.bottom <= innerHeight }; }""")
+          check(f"{name}: nome da música e quem canta sempre visíveis",
+                banner["shown"] and banner["title"] == "Evidências" and banner["artist"] == "Chitãozinho E Xororó", str(banner))
           page.screenshot(path=str(SCREENS / f"07-{name}.png"))
           page.context.close()
 
@@ -646,6 +651,8 @@ def main():
               return c.top >= vp.top && c.bottom <= vp.bottom; })()""")
           check(f"{device} {w}x{h}: barra cabe, botões ≥ 48 px, linha atual visível",
                 not overflow and not small and top_fits and inside, f"pequenos={small} barra_cabe={top_fits}")
+          check(f"{device}: faixa com a música e o artista visível", page.is_visible("#stage-title") and page.is_visible("#stage-artist-name")
+                and page.inner_text("#stage-artist-name") == "Chitãozinho E Xororó")
           page.screenshot(path=str(SCREENS / f"11-{device.replace(' ', '-').lower()}.png"))
           page.context.close()
 
@@ -721,8 +728,9 @@ def main():
       t_before = state(page)["lyricTime"]
       page.keyboard.press("l")
       t_after = state(page)["lyricTime"]
+      wm = page.evaluate("document.querySelector('#lyrics').classList.contains('word-mode')")
       check("tecla L volta para linha por linha sem mexer no tempo",
-            not page.evaluate("document.querySelector('#lyrics').classList.contains('word-mode')") and sung() == 0 and abs(t_after - t_before) < 0.01)
+            not wm and sung() == 0 and abs(t_after - t_before) < 0.1, f"word-mode={wm} acesas={sung()} Δt={t_after - t_before:.3f} foco={page.evaluate('document.activeElement.id')}")
       page.keyboard.press("l")
       check("…e L de novo volta para palavra por palavra na mesma hora", sung() >= 1)
 

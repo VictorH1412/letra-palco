@@ -325,8 +325,10 @@ function showStage(song, { hash, push = true }) {
   views.search.hidden = true;
   views.stage.hidden = false;
 
+  // Faixa com o nome da música e quem canta (sempre visível no palco)
   $('#stage-title').textContent = song.title;
-  $('#stage-artist').textContent = song.artist;
+  $('#stage-artist-name').textContent = song.artist;
+  $('#stage-artist').hidden = !song.artist;
   $$('[data-credit]').forEach((n) => {
     n.textContent = song.credit;
   });
