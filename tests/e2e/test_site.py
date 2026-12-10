@@ -821,6 +821,195 @@ def main():
       check("com 'menos movimento', a abertura nem aparece", page.evaluate("!document.querySelector('#splash') || getComputedStyle(document.querySelector('#splash')).display === 'none'"))
       page.context.close()
 
+      print("\n15) Modo tela cheia (foco na letra)")
+      def seed_setlist(page):
+          songs = []
+          for tid in ["14962324", "6886694", "10727799"]:
+              t = FX["byId"][tid]
+              songs.append({"key": f"lrclib:{tid}", "source": "lrclib", "lrclibId": int(tid), "title": t["trackName"], "artist": t["artistName"],
+                            "duration": t["duration"], "syncedLyrics": t.get("syncedLyrics"), "plainLyrics": t.get("plainLyrics"), "offset": 0, "mode": None})
+          page.evaluate("s => localStorage.setItem('letra-palco:repertorio:v1', JSON.stringify({version: 1, songs: s}))", songs)
+          page.reload()
+          page.wait_for_selector("#setlist-items .set-item")
+
+      def focus_on(page):
+          return page.get_attribute("#stage-view", "data-focus") == "on"
+
+      page = new_page(browser, clock=True)
+      seed_setlist(page)
+      page.click("#setlist-start")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("botão do modo tela cheia com ícone e nome", page.is_visible("#btn-fullscreen") and page.get_attribute("#btn-fullscreen", "aria-label") == "Modo tela cheia")
+      page.click("#btn-play")
+      page.clock.run_for(31_000)  # 31 s → linha 5
+      before = state(page)
+      idx_before = current_index(page)
+      page.click("#btn-fullscreen")
+      page.clock.run_for(100)
+      check("ligou o modo tela cheia", focus_on(page) and page.get_attribute("#btn-fullscreen", "aria-pressed") == "true")
+      fs = page.evaluate("!!document.fullscreenElement")
+      check("usa a API Fullscreen do navegador", fs)
+      hidden = page.evaluate("""() => ['.stage-top', '#transport-synced', '#settings-panel'].every(s => {
+          const el = document.querySelector(s); return !el || getComputedStyle(el).display === 'none' || el.hidden; })""")
+      check("esconde barra de cima, controles de baixo e ajustes", hidden)
+      check("nome da música continua visível", page.is_visible("#stage-title") and page.inner_text("#stage-title") == "Evidências")
+      vp = page.locator("#lyrics-viewport").bounding_box()
+      win_h = page.evaluate("innerHeight")
+      check("letra ocupa quase toda a tela (≥ 85% da altura)", vp["height"] / win_h >= 0.85, f"{vp['height'] / win_h:.2f}")
+      check("letra centralizada", page.evaluate("getComputedStyle(document.querySelector('#lyrics .line')).textAlign") == "center")
+      after = state(page)
+      check("a música continua tocando, no mesmo ponto", after["running"] and abs(after["lyricTime"] - before["lyricTime"]) < 0.3 and current_index(page) == idx_before,
+            f"{before['lyricTime']:.2f} → {after['lyricTime']:.2f}, linha {idx_before} → {current_index(page)}")
+      page.clock.run_for(1_000)
+      check("…e a sincronia segue andando (+1 s)", abs(state(page)["lyricTime"] - after["lyricTime"] - 1.0) < 0.05)
+      cur = page.locator("#lyrics .line.is-current").bounding_box()
+      vp = page.locator("#lyrics-viewport").bounding_box()
+      pos = (cur["y"] + cur["height"] / 2 - vp["y"]) / vp["height"]
+      check("linha atual continua na altura de leitura (~38%)", abs(pos - 0.38) < 0.05, f"{pos:.3f}")
+      check("controles discretos: anterior, sincronia, play, próxima, letra e sair",
+            all(page.is_visible(s) for s in ["#fc-prev", "#fc-minus", "#fc-play", "#fc-plus", "#fc-next", "#fc-font-down", "#fc-font-up", "#fc-exit"]))
+      check("o play discreto mostra 'Pausar' com a música andando", page.get_attribute("#fc-play", "aria-label") == "Pausar")
+      page.screenshot(path=str(SCREENS / "17-tela-cheia-controles.png"))
+      run_axe(page, "modo tela cheia")
+      page.clock.run_for(3_200)
+      check("controles somem sozinhos durante a música", page.get_attribute("#stage-view", "data-fc") == "hidden")
+      page.wait_for_timeout(600)  # transição de opacidade (tempo real)
+      check("…de verdade (invisíveis e sem receber toque)", page.evaluate("getComputedStyle(document.querySelector('#focus-controls')).opacity") == "0"
+            and page.evaluate("getComputedStyle(document.querySelector('#focus-controls')).pointerEvents") == "none")
+      page.screenshot(path=str(SCREENS / "18-tela-cheia-so-letra.png"))
+      page.mouse.move(400, 300)
+      page.mouse.move(420, 320)
+      check("mexer o mouse traz os controles de volta", page.get_attribute("#stage-view", "data-fc") == "visible")
+      size0 = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lyric-size').trim()")
+      page.click("#fc-font-up")
+      size1 = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lyric-size').trim()")
+      check("A+ aumenta a letra na tela cheia", int(size1[:-2]) == int(size0[:-2]) + 4, f"{size0} → {size1}")
+      page.click("#fc-font-down")
+      page.keyboard.press("+")
+      check("tecla + também aumenta", page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lyric-size').trim()") == size1)
+      page.keyboard.press("-")
+      page.click("#fc-plus")
+      check("+0,5 s pelo controle discreto ajusta a sincronia", abs(state(page)["offset"] - 0.5) < 0.001 and page.inner_text("#sync-offset") == "+0,5 s")
+      page.click("#fc-minus")
+      check("−0,5 s volta a sincronia", abs(state(page)["offset"]) < 0.001)
+      page.click("#fc-play")
+      check("pausa pelo play discreto", not state(page)["running"] and page.get_attribute("#fc-play", "aria-label") == "Continuar")
+      page.clock.run_for(4_000)
+      check("pausado: os controles ficam à mostra", page.get_attribute("#stage-view", "data-fc") == "visible")
+      check("anterior desativado na 1ª música", page.is_disabled("#fc-prev"))
+      page.click("#fc-next")
+      page.wait_for_selector("#stage-title:has-text('Aquarela')")
+      check("próxima música sem sair da tela cheia", focus_on(page) and "2/3" in page.inner_text("#song-pos") and page.evaluate("!!document.fullscreenElement") == fs)
+      check("na próxima música o foco vai para o play discreto", page.evaluate("document.activeElement.id") == "fc-play")
+      page.click("#fc-play")
+      page.clock.run_for(20_000)
+      before = state(page)
+      idx_before = current_index(page)
+      size_before = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lyric-size').trim()")
+      page.keyboard.press("Escape")
+      page.clock.run_for(50)
+      page.wait_for_timeout(300)
+      check("Esc sai da tela cheia", not focus_on(page) and not page.evaluate("!!document.fullscreenElement"))
+      restored = page.evaluate("""() => ['.stage-top', '#transport-synced'].every(s => getComputedStyle(document.querySelector(s)).display !== 'none')""")
+      check("interface volta como era (barra de cima e controles)", restored and page.is_visible("#btn-play") and page.is_hidden("#focus-controls") and page.is_hidden("#fc-exit"))
+      check("mesma música, tocando, no mesmo ponto (não reiniciou)", page.inner_text("#stage-title") == "Aquarela" and state(page)["running"]
+            and 0 <= state(page)["lyricTime"] - before["lyricTime"] < 1 and current_index(page) == idx_before and page.inner_text("#btn-play") == "Pausar",
+            f"{before['lyricTime']:.2f} → {state(page)['lyricTime']:.2f}")
+      check("tamanho da letra escolhido continua", page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lyric-size').trim()") == size_before)
+      check("alinhamento volta ao escolhido (à esquerda)", page.evaluate("getComputedStyle(document.querySelector('#lyrics .line')).textAlign") in ("start", "left"))
+      check("botão do modo volta a 'desligado' e recebe o foco", page.get_attribute("#btn-fullscreen", "aria-pressed") == "false" and page.evaluate("document.activeElement.id") == "btn-fullscreen")
+      page.keyboard.press("f")
+      page.clock.run_for(50)
+      check("tecla F liga o modo tela cheia", focus_on(page))
+      page.click("#fc-exit")
+      page.clock.run_for(50)
+      page.wait_for_timeout(300)
+      check("botão discreto 'Sair da tela cheia' sai", not focus_on(page) and not page.evaluate("!!document.fullscreenElement") and state(page)["running"])
+      if fs:
+          page.click("#btn-fullscreen")
+          page.wait_for_timeout(300)
+          page.evaluate("document.exitFullscreen()")  # o mesmo que o Esc do próprio navegador faz
+          page.wait_for_timeout(300)
+          check("quando o navegador sai da tela cheia (Esc dele), a interface volta junto", not focus_on(page) and page.is_visible(".stage-top"))
+      page.click("#btn-fullscreen")
+      page.clock.run_for(50)
+      page.go_back()
+      page.wait_for_selector("#search-view:not([hidden])")
+      page.wait_for_timeout(300)
+      check("voltar (gesto do celular) também sai da tela cheia", page.get_attribute("#stage-view", "data-focus") != "on" and not page.evaluate("!!document.fullscreenElement")
+            and page.evaluate("document.documentElement.dataset.focus") is None)
+      check("sem erros no console", not page.errors, "; ".join(page.errors))
+      page.context.close()
+
+      # Celular sem a API Fullscreen (como o Safari do iPhone): o modo funciona dentro da janela.
+      for label, (w, h) in {"celular em pé": (390, 844), "celular deitado": (844, 390)}.items():
+          context = browser.new_context(viewport={"width": w, "height": h}, is_mobile=True, has_touch=True, device_scale_factor=2, service_workers="block")
+          context.grant_permissions(["screen-wake-lock"], origin=BASE.rstrip("/"))
+          context.add_init_script("""
+              try { sessionStorage.setItem('letra-palco:abertura', '1') } catch (e) {}
+              Object.defineProperty(Element.prototype, 'requestFullscreen', { value: undefined, configurable: true });
+              Object.defineProperty(Element.prototype, 'webkitRequestFullscreen', { value: undefined, configurable: true });
+              Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false, configurable: true });
+          """)
+          page = context.new_page()
+          page.errors = []
+          page.on("pageerror", lambda e: page.errors.append(f"pageerror: {e}"))
+          page.on("console", lambda m: page.errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
+          page.fake = FakeLrclib()
+          context.route("https://lrclib.net/**", page.fake)
+          page.goto(BASE)
+          seed_setlist(page)
+          page.tap("#setlist-start")
+          page.wait_for_selector("#stage-view:not([hidden])")
+          mini = "#btn-focus-mini" if w <= 600 else "#btn-fullscreen"
+          check(f"{label}: botão do modo tela cheia à vista", page.is_visible(mini))
+          page.tap("#btn-play")
+          page.wait_for_timeout(1500)
+          t0 = state(page)["lyricTime"]
+          page.tap(mini)
+          page.wait_for_timeout(200)
+          check(f"{label}: liga mesmo sem a API Fullscreen", focus_on(page) and page.is_hidden(".stage-top") and state(page)["running"] and state(page)["lyricTime"] >= t0)
+          check(f"{label}: avisa como usar a tela toda (instalar o app)", "Adicionar à Tela de Início" in (page.text_content("#toast") or ""))
+          overflow = page.evaluate("document.documentElement.scrollWidth > innerWidth")
+          bar = page.locator("#focus-controls").bounding_box()
+          check(f"{label}: controles cabem na tela", not overflow and bar["x"] >= 0 and bar["x"] + bar["width"] <= w and bar["y"] + bar["height"] <= h,
+                f"{bar}")
+          sizes = page.evaluate("[...document.querySelectorAll('#focus-controls .fc-btn, #fc-exit')].filter(b => b.offsetParent).map(b => [b.offsetWidth, b.offsetHeight])")
+          check(f"{label}: botões com pelo menos 48 px", all(a >= 48 and b >= 48 for a, b in sizes), str(sizes))
+          vp = page.locator("#lyrics-viewport").bounding_box()
+          check(f"{label}: letra com quase a tela toda", vp["height"] / h >= 0.8, f"{vp['height'] / h:.2f}")
+          title = page.locator("#stage-title").bounding_box()
+          exit_box = page.locator("#fc-exit").bounding_box()
+          check(f"{label}: nome da música à vista e sem ficar embaixo do botão Sair",
+                page.is_visible("#stage-title") and (title["x"] + title["width"] <= exit_box["x"] or title["y"] >= exit_box["y"] + exit_box["height"]))
+          page.screenshot(path=str(SCREENS / f"19-tela-cheia-{'retrato' if w < h else 'paisagem'}.png"))
+          page.wait_for_timeout(3_300)
+          check(f"{label}: controles somem com a música tocando", page.get_attribute("#stage-view", "data-fc") == "hidden")
+          idx = current_index(page)
+          page.locator("#lyrics .line").nth(2).tap()
+          page.wait_for_timeout(100)
+          check(f"{label}: com os controles escondidos, o 1º toque só mostra os controles (não pula de linha)",
+                page.get_attribute("#stage-view", "data-fc") == "visible" and current_index(page) == idx, f"linha {idx} → {current_index(page)}")
+          page.keyboard.press("Escape")
+          page.wait_for_timeout(200)
+          check(f"{label}: Esc sai (sem a API do navegador)", not focus_on(page) and page.is_visible(".stage-top") and state(page)["running"])
+          page.tap(mini)
+          page.wait_for_timeout(200)
+          page.tap("#fc-next")
+          page.wait_for_selector("#stage-title:has-text('Aquarela')")
+          page.tap("#fc-next")
+          page.wait_for_selector("#stage-title:has-text('Trem das Onze')")
+          check(f"{label}: na música sem tempos, os botões viram a velocidade da rolagem",
+                page.inner_text("#fc-minus .fc-amount") == "− vel." and page.text_content("#fc-plus").strip().startswith("+ vel."))
+          speed0 = page.inner_text("#speed-value")
+          page.tap("#fc-plus")
+          check(f"{label}: '+ vel.' acelera a rolagem", page.inner_text("#speed-value") != speed0, f"{speed0} → {page.inner_text('#speed-value')}")
+          page.tap("#fc-exit")
+          page.wait_for_timeout(200)
+          check(f"{label}: 'Sair da tela cheia' restaura a tela", not focus_on(page) and page.is_visible("#transport-scroll"))
+          check(f"{label}: sem erros no console", not page.errors, "; ".join(page.errors))
+          context.close()
+
       browser.close()
 
 

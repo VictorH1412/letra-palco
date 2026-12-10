@@ -29,6 +29,7 @@ Para usar com outra artista, troque `ARTIST` em `js/config.js` e os arquivos de 
 6. Se a banda tocar num andamento diferente da gravação, abra **Ajustes → Rolagem livre**. A letra passa a subir numa velocidade que você controla.
 7. Não achou a música? Use **Colar a letra manualmente**. Funciona com texto comum ou com LRC (com tempos).
 8. Música do repertório: no alto do palco aparecem **‹ Anterior · 2/8 · Próxima ›**. Na primeira, "Anterior" fica desativada; na última, "Próxima" fica desativada.
+9. **Modo tela cheia** (botão com as quatro setas no alto do palco; no celular, ao lado do nome da música; tecla **F**): some tudo menos a letra e o nome da música. A letra fica centralizada e ocupa a tela; embaixo ficam controles discretos (anterior, −/+ da sincronia, play, próxima, A−/A+) e no canto o botão **Sair da tela cheia**. Com a música tocando, os controles somem depois de 3 s e voltam com um toque, o mouse ou o Tab (o primeiro toque só mostra os controles, não pula de linha). Sai com **Esc**, com o botão do canto ou com o "voltar" do celular. Entrar e sair não para nem reinicia a música: mesma música, mesmo ponto da sincronia. Usa a tela cheia do navegador quando ele deixa; no Safari do iPhone, que não deixa, o modo funciona dentro da janela (para sumir com as barras do Safari, instale o app).
 
 ### Atalhos de teclado (no modo palco)
 
@@ -40,8 +41,8 @@ Para usar com outra artista, troque `ARTIST` em `js/config.js` e os arquivos de 
 | L | Linha por linha / palavra por palavra |
 | ← / → | Atrasar / adiantar a letra no passo escolhido (na rolagem livre: velocidade) |
 | + / − | Letra maior / menor (28 a 96 px) |
-| F | Tela cheia |
-| Esc | Fechar os ajustes |
+| F | Modo tela cheia (liga / desliga) |
+| Esc | Fechar os ajustes / sair do modo tela cheia |
 
 Os atalhos podem ser desligados em **Ajustes**.
 
@@ -160,7 +161,7 @@ A tela sempre acesa depende do navegador (no iPhone, iOS 16.4 ou mais novo). Qua
 | `brand/` | Logo AL + AMANDA LOPES, monograma AL e foto da Amanda (tirados da vinheta, com fundo transparente) |
 | `js/install.js` | Botão **Instalar app** (Android) e passo a passo do iPad; some quando já está aberto pelo ícone |
 | `sw.js` | Service worker: guarda os arquivos do site no aparelho para abrir sem internet. Não guarda respostas do LRCLIB |
-| `js/app.js` | Liga tudo: atalhos, tela cheia, tela sempre acesa (Wake Lock), voltar do celular |
+| `js/app.js` | Liga tudo: atalhos, modo tela cheia, tela sempre acesa (Wake Lock), voltar do celular |
 | `proxy/lrclib-proxy.mjs` | Proxy mínimo e opcional (só `search` e `get`, sem guardar nada) |
 | `api/lrclib.mjs`, `netlify/functions/lrclib.mjs` | O proxy publicado na Vercel ou no Netlify |
 

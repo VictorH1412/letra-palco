@@ -345,15 +345,17 @@ function showStage(song, { hash, push = true }) {
   stage.load(song);
   syncModeRadios();
   updateSongButtons();
+  syncFocusControls();
 
   if (push) history.pushState({ stage: true }, '', hash);
   requestWakeLock();
-  (stage.mode === 'synced' ? stageEl.playBtn : stageEl.scrollBtn).focus({ preventScroll: true });
+  (focusMode ? focusEl.play : stage.mode === 'synced' ? stageEl.playBtn : stageEl.scrollBtn).focus({ preventScroll: true });
   announce(`${song.title}. ${stage.mode === 'synced' ? 'Aperte Iniciar quando a música começar.' : 'Aperte Rolar para a letra subir sozinha.'}`);
 }
 
 function showSearch() {
   if (views.stage.hidden) return;
+  setFocusMode(false, { quiet: true });
   stage.unload();
   closeSettings({ returnFocus: false });
   views.stage.hidden = true;
@@ -429,6 +431,7 @@ function updateSongButtons() {
   btnPrevSong.setAttribute('aria-label', prev ? `Música anterior: ${prev.title}` : 'Música anterior (esta é a primeira)');
   btnNextSong.disabled = !next;
   $('#next-song-name').textContent = next ? ` música: ${next.title}` : ' (esta é a última)';
+  syncFocusControls();
 }
 
 btnSave.addEventListener('click', () => {
@@ -479,6 +482,7 @@ function updateSyncButtons() {
   stepSelect.value = String(settings.syncStep);
   $('#btn-sync-minus .sync-amount').textContent = `−${formatStep(settings.syncStep)}`;
   $('#btn-sync-plus .sync-amount').textContent = `+${formatStep(settings.syncStep)}`;
+  syncFocusControls();
 }
 stepSelect.addEventListener('change', () => {
   const value = Number(stepSelect.value);
@@ -664,45 +668,218 @@ $$('input[name="reading-mode"]').forEach((r) =>
   r.addEventListener('change', () => {
     stage.setMode(r.value);
     syncModeRadios();
+    syncFocusControls();
     announce(stage.mode === 'synced' ? 'Letra no tempo da gravação.' : 'Rolagem livre.');
   }),
 );
 
 syncSettingsUi();
 
-/* --------------------------------- tela cheia -------------------------------- */
+/* ----------------------------- modo tela cheia ----------------------------- */
+/*
+ * Foco total na letra: some a barra de cima, a barra de baixo e os ajustes;
+ * a letra ocupa a tela, centralizada, com o nome da música sempre visível.
+ * Controles discretos (anterior/próxima, sincronia, play, tamanho da letra e sair)
+ * somem sozinhos enquanto a música toca e voltam com um toque, o mouse ou o Tab.
+ * Usa a API Fullscreen do navegador quando existe; sem ela (iPhone), o modo
+ * funciona dentro da janela do navegador. Entrar e sair não para nem reinicia a música.
+ */
 
 const btnFullscreen = $('#btn-fullscreen');
 const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+const focusEl = {
+  bar: $('#focus-controls'),
+  exit: $('#fc-exit'),
+  play: $('#fc-play'),
+  prev: $('#fc-prev'),
+  next: $('#fc-next'),
+  minus: $('#fc-minus'),
+  plus: $('#fc-plus'),
+};
+let focusMode = false;
+let focusUsesApi = false; // entrou na tela cheia do navegador (Esc do navegador também sai)
+let focusHideTimer = 0;
+let focusSwallowClick = false;
+let fallbackHintShown = false;
+const FOCUS_HIDE_MS = 3000;
 
-function toggleFullscreen() {
+function fullscreenApi() {
   const root = document.documentElement;
-  if (fsElement()) {
-    (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
-    return;
-  }
   const request = root.requestFullscreen || root.webkitRequestFullscreen;
   const enabled = document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? Boolean(request);
-  if (!request || !enabled) {
-    toast('Este aparelho não deixa o site ocupar a tela toda. No iPhone: Compartilhar → Adicionar à Tela de Início, e abra pelo ícone.', 6000);
+  return request && enabled ? request : null;
+}
+
+/** Pede a tela cheia do navegador (se der); o modo funciona mesmo se não der. */
+function enterBrowserFullscreen() {
+  if (fsElement()) {
+    focusUsesApi = true;
+    return;
+  }
+  const request = fullscreenApi();
+  if (!request) {
+    if (!fallbackHintShown) {
+      fallbackHintShown = true;
+      toast('Para esconder também as barras do navegador, instale o app (Compartilhar → Adicionar à Tela de Início).', 5000);
+    }
     return;
   }
   try {
-    const result = request.call(root, { navigationUI: 'hide' });
-    result?.catch?.(() => toast('Não foi possível abrir em tela cheia.'));
+    const result = request.call(document.documentElement, { navigationUI: 'hide' });
+    if (result?.then) {
+      result.then(
+        () => {
+          focusUsesApi = focusMode && Boolean(fsElement());
+          // Saiu do modo antes de o navegador terminar de entrar: desfaz.
+          if (!focusMode && fsElement()) exitBrowserFullscreen();
+        },
+        () => {
+          focusUsesApi = false;
+        },
+      );
+    } else focusUsesApi = true;
   } catch {
-    toast('Não foi possível abrir em tela cheia.');
+    focusUsesApi = false;
   }
 }
 
-function updateFullscreenButton() {
-  btnFullscreen.setAttribute('aria-pressed', String(Boolean(fsElement())));
+function exitBrowserFullscreen() {
+  if (!fsElement()) return;
+  try {
+    const result = (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    result?.catch?.(() => {});
+  } catch {
+    /* o navegador já saiu */
+  }
 }
 
-btnFullscreen.addEventListener('click', toggleFullscreen);
-$('#settings-fullscreen').addEventListener('click', toggleFullscreen);
-document.addEventListener('fullscreenchange', updateFullscreenButton);
-document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+/** Mostra os controles discretos e agenda esconder de novo (só com a música andando). */
+function showFocusControls() {
+  if (!focusMode) return;
+  clearTimeout(focusHideTimer);
+  views.stage.dataset.fc = 'visible';
+  if (!stage.running) return;
+  focusHideTimer = setTimeout(() => {
+    if (focusMode && stage.running) views.stage.dataset.fc = 'hidden';
+  }, FOCUS_HIDE_MS);
+}
+
+/** Deixa os controles discretos iguais aos normais (anterior/próxima, passo, play). */
+function syncFocusControls() {
+  if (!currentSong) return;
+  const synced = stage.mode === 'synced';
+  const mainPlay = synced ? stageEl.playBtn : stageEl.scrollBtn;
+  focusEl.play.dataset.running = String(stage.running);
+  focusEl.play.setAttribute('aria-label', mainPlay.querySelector('.play-label').textContent);
+
+  focusEl.minus.querySelector('.fc-amount').textContent = synced ? `−${formatStep(settings.syncStep)}` : '− vel.';
+  focusEl.plus.querySelector('.fc-amount').textContent = synced ? `+${formatStep(settings.syncStep)}` : '+ vel.';
+  focusEl.minus.querySelector('.fc-why').textContent = synced ? ' (atrasar a letra)' : ' (rolar mais devagar)';
+  focusEl.plus.querySelector('.fc-why').textContent = synced ? ' (adiantar a letra)' : ' (rolar mais rápido)';
+
+  const inSetlist = !songNav.hidden;
+  focusEl.prev.hidden = !inSetlist;
+  focusEl.next.hidden = !inSetlist;
+  if (inSetlist) {
+    focusEl.prev.disabled = btnPrevSong.disabled;
+    focusEl.prev.setAttribute('aria-label', btnPrevSong.getAttribute('aria-label') || 'Música anterior');
+    focusEl.next.disabled = btnNextSong.disabled;
+    focusEl.next.setAttribute('aria-label', `Próxima${$('#next-song-name').textContent}`);
+  }
+  if (focusMode) showFocusControls();
+}
+
+/**
+ * Liga/desliga o modo tela cheia sem mexer na música: mesma letra, mesmo ponto
+ * da sincronia, tocando ou pausada como estava.
+ */
+function setFocusMode(on, { fromBrowser = false, quiet = false } = {}) {
+  const next = Boolean(on) && !views.stage.hidden;
+  if (next === focusMode) return;
+  focusMode = next;
+  closeSettings({ returnFocus: false });
+  views.stage.dataset.focus = next ? 'on' : 'off';
+  if (next) document.documentElement.dataset.focus = 'on';
+  else delete document.documentElement.dataset.focus;
+  focusEl.bar.hidden = !next;
+  focusEl.exit.hidden = !next;
+  for (const b of [btnFullscreen, $('#btn-focus-mini')]) b.setAttribute('aria-pressed', String(next));
+
+  if (next) {
+    enterBrowserFullscreen();
+    syncFocusControls();
+    showFocusControls();
+    focusEl.play.focus({ preventScroll: true });
+    if (!quiet) announce('Modo tela cheia. Aperte Esc ou o botão Sair da tela cheia para voltar.');
+  } else {
+    clearTimeout(focusHideTimer);
+    delete views.stage.dataset.fc;
+    if (!fromBrowser) exitBrowserFullscreen();
+    focusUsesApi = false;
+    if (!quiet && !views.stage.hidden) {
+      const back = btnFullscreen.offsetParent ? btnFullscreen : $('#btn-focus-mini').offsetParent ? $('#btn-focus-mini') : stage.mode === 'synced' ? stageEl.playBtn : stageEl.scrollBtn;
+      back.focus({ preventScroll: true });
+      announce('Saiu da tela cheia.');
+    }
+  }
+  // A área da letra mudou de tamanho: reposiciona sem parar nem voltar ao começo.
+  requestAnimationFrame(() => {
+    if (!views.stage.hidden) stage.relayout();
+  });
+}
+
+const toggleFocusMode = () => setFocusMode(!focusMode);
+
+btnFullscreen.addEventListener('click', toggleFocusMode);
+$('#btn-focus-mini').addEventListener('click', toggleFocusMode);
+$('#settings-fullscreen').addEventListener('click', toggleFocusMode);
+focusEl.exit.addEventListener('click', () => setFocusMode(false));
+
+focusEl.play.addEventListener('click', () => stage.togglePlay());
+focusEl.prev.addEventListener('click', () => goToPrevSong());
+focusEl.next.addEventListener('click', () => goToNextSong());
+focusEl.minus.addEventListener('click', () => (stage.mode === 'synced' ? stage.nudge(-settings.syncStep) : stage.changeSpeed(-1)));
+focusEl.plus.addEventListener('click', () => (stage.mode === 'synced' ? stage.nudge(settings.syncStep) : stage.changeSpeed(1)));
+$('#fc-font-down').addEventListener('click', () => setFontSize(settings.fontSize - LIMITS.fontSize.buttonStep, { feedback: true }));
+$('#fc-font-up').addEventListener('click', () => setFontSize(settings.fontSize + LIMITS.fontSize.buttonStep, { feedback: true }));
+
+// Play/pausa por qualquer caminho (botão, Espaço, fim da letra): o play discreto acompanha.
+new MutationObserver(() => syncFocusControls()).observe(stageEl.playBtn, { attributes: true, attributeFilter: ['data-running'] });
+new MutationObserver(() => syncFocusControls()).observe(stageEl.scrollBtn, { attributes: true, attributeFilter: ['data-running'] });
+
+// Controles escondidos: o primeiro toque só mostra os controles (não pula de linha nem aperta botão).
+views.stage.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!focusMode) return;
+    if (views.stage.dataset.fc === 'hidden' && e.target.closest('.line, .fc-btn')) focusSwallowClick = true;
+    showFocusControls();
+  },
+  true,
+);
+views.stage.addEventListener(
+  'click',
+  (e) => {
+    if (!focusSwallowClick) return;
+    focusSwallowClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  },
+  true,
+);
+views.stage.addEventListener('pointermove', (e) => {
+  if (focusMode && e.pointerType === 'mouse') showFocusControls();
+});
+focusEl.bar.addEventListener('focusin', showFocusControls);
+focusEl.exit.addEventListener('focusin', showFocusControls);
+
+// Esc do navegador (ou ele saiu da tela cheia sozinho): volta a interface normal.
+function onBrowserFullscreenChange() {
+  if (!fsElement() && focusMode && focusUsesApi) setFocusMode(false, { fromBrowser: true });
+  else if (fsElement() && focusMode) focusUsesApi = true;
+}
+document.addEventListener('fullscreenchange', onBrowserFullscreenChange);
+document.addEventListener('webkitfullscreenchange', onBrowserFullscreenChange);
 
 /* ------------------------- tela sempre acesa (Wake Lock) ------------------------ */
 
@@ -761,6 +938,11 @@ document.addEventListener('keydown', (e) => {
     closeSettings();
     return;
   }
+  if (e.key === 'Escape' && focusMode) {
+    e.preventDefault();
+    setFocusMode(false);
+    return;
+  }
   if (!settings.shortcuts || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
   if (isEditable(e.target)) return; // campos de texto, controles deslizantes e chaves funcionam normalmente
 
@@ -809,7 +991,7 @@ document.addEventListener('keydown', (e) => {
       break;
     case 'f':
     case 'F':
-      if (!e.repeat) toggleFullscreen();
+      if (!e.repeat) toggleFocusMode();
       break;
     default:
       handled = false;

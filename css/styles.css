@@ -1197,3 +1197,145 @@ kbd {
   .line.is-current { forced-color-adjust: none; color: Highlight; }
   .ctrl, .btn, .result { border: 2px solid ButtonText; }
 }
+
+/* ======================= MODO TELA CHEIA (foco na letra) =======================
+   Só a letra e o nome da música. Some a barra de cima, a de baixo e os ajustes;
+   a letra fica centralizada e ocupa a tela. Controles discretos embaixo e
+   "Sair da tela cheia" no canto; somem enquanto a música toca e voltam com um toque. */
+
+/* Faixa do nome da música: botão do modo no celular (no notebook/tablet ele fica na barra de cima) */
+.song-banner-inner { position: relative; }
+.banner-fs {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin: auto 0; /* centralizado na altura sem transform (o :active dos botões usa transform) */
+  right: max(8px, env(safe-area-inset-right));
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 10px;
+}
+@media (max-width: 600px) {
+  .song-banner-inner,
+  [data-align="center"] .song-banner-inner { padding-right: 68px; }
+}
+
+.stage[data-focus="on"] { grid-template-rows: auto minmax(0, 1fr); }
+.stage[data-focus="on"] .stage-top,
+.stage[data-focus="on"] .transport,
+.stage[data-focus="on"] .settings,
+.stage[data-focus="on"] .banner-fs { display: none !important; }
+
+/* Nome da música: visível, centralizado e discreto */
+.stage[data-focus="on"] .song-banner { background: transparent; border-bottom: 0; }
+.stage[data-focus="on"] .song-banner-inner {
+  justify-content: center;
+  text-align: center;
+  gap: 0 14px;
+  padding:
+    calc(12px + env(safe-area-inset-top))
+    calc(72px + env(safe-area-inset-right))
+    6px
+    calc(72px + env(safe-area-inset-left));
+}
+.stage[data-focus="on"] .stage-title { font-size: clamp(1.05rem, 2vw, 1.35rem); font-weight: 700; -webkit-line-clamp: 1; }
+.stage[data-focus="on"] .stage-artist { font-size: clamp(0.95rem, 1.6vw, 1.1rem); }
+
+/* Letra centralizada, com margens confortáveis */
+.stage[data-focus="on"] .lyrics { max-width: 1100px; padding-left: clamp(16px, 4vw, 56px); padding-right: clamp(16px, 4vw, 56px); }
+.stage[data-focus="on"] .line { text-align: center; transform-origin: center center; }
+.stage[data-focus="on"] .line.is-current::before { display: none; }
+.stage[data-focus="on"] .line.is-current { text-decoration: underline; text-decoration-thickness: max(3px, 0.05em); text-underline-offset: 0.18em; }
+.stage[data-focus="on"] .follow { bottom: calc(92px + env(safe-area-inset-bottom)); }
+[data-focus="on"] .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* Controles discretos */
+.focus-controls {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  border-radius: 20px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(14, 14, 17, 0.9);
+  box-shadow: 0 10px 36px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: opacity var(--t) var(--ease);
+}
+[data-theme="light"] .focus-controls { background: rgba(243, 243, 243, 0.94); box-shadow: 0 10px 36px rgba(0, 0, 0, 0.14); }
+.fc-group { display: flex; align-items: center; gap: 2px; }
+.fc-font { padding-left: 12px; border-left: 1px solid var(--border-subtle); }
+.fc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.fc-btn:hover { background: var(--surface-2); }
+.fc-btn svg { width: 24px; height: 24px; }
+.fc-btn[disabled] { opacity: 0.35; cursor: not-allowed; }
+.fc-btn[disabled]:hover { background: transparent; }
+.fc-play {
+  min-width: 56px;
+  min-height: 52px;
+  margin: 0 4px;
+  border-radius: 16px;
+  background: var(--accent-bg);
+  background-image: var(--gold-grad);
+  color: var(--accent-ink);
+}
+.fc-play:hover { background: var(--accent-bg); background-image: var(--gold-grad); filter: brightness(1.06); }
+.fc-play .icon-pause { display: none; }
+.fc-play[data-running="true"] .icon-pause { display: block; }
+.fc-play[data-running="true"] .icon-play { display: none; }
+
+/* Sair da tela cheia: no canto, discreto */
+.fc-exit {
+  position: absolute;
+  z-index: 5;
+  top: calc(8px + env(safe-area-inset-top));
+  right: calc(8px + env(safe-area-inset-right));
+  border-radius: 50%;
+  border-color: var(--border-subtle);
+  background: rgba(14, 14, 17, 0.75);
+  color: var(--text-muted);
+  transition: opacity var(--t) var(--ease);
+}
+[data-theme="light"] .fc-exit { background: rgba(243, 243, 243, 0.9); }
+.fc-exit:hover { color: var(--text); }
+
+/* Durante a música os controles somem; um toque, o mouse ou o Tab trazem de volta */
+.stage[data-fc="hidden"] .focus-controls,
+.stage[data-fc="hidden"] .fc-exit { opacity: 0; pointer-events: none; }
+
+@media (max-width: 460px) {
+  .focus-controls { gap: 4px; }
+  .fc-font { padding-left: 0; border-left: 0; padding-top: 4px; border-top: 1px solid var(--border-subtle); width: 100%; justify-content: center; }
+  .stage[data-focus="on"] .follow { bottom: calc(150px + env(safe-area-inset-bottom)); }
+  [data-focus="on"] .toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
+}
+@media (max-height: 520px) {
+  .fc-btn { min-height: 48px; }
+  .stage[data-focus="on"] .song-banner-inner { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: 2px; }
+}

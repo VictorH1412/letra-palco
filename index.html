@@ -202,7 +202,7 @@
         <button type="button" id="btn-font-up" class="ctrl wide-only" aria-label="Aumentar a letra">
           <span aria-hidden="true" class="glyph">A<small>+</small></span>
         </button>
-        <button type="button" id="btn-fullscreen" class="ctrl wide-only" aria-label="Tela cheia" aria-pressed="false">
+        <button type="button" id="btn-fullscreen" class="ctrl wide-only" aria-label="Modo tela cheia" aria-pressed="false" title="Modo tela cheia (F)">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v2H6v4H4V4Zm10 0h6v6h-2V6h-4V4ZM4 14h2v4h4v2H4v-6Zm14 0h2v6h-6v-2h4v-4Z" fill="currentColor"/></svg>
         </button>
         <button type="button" id="btn-settings" class="ctrl" aria-label="Ajustes" aria-expanded="false" aria-controls="settings-panel">
@@ -220,6 +220,9 @@
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2Z" fill="currentColor"/></svg>
           <span class="sr-only">Cantada por </span><span id="stage-artist-name"></span>
         </p>
+        <button type="button" id="btn-focus-mini" class="ctrl banner-fs narrow-only" aria-label="Modo tela cheia" aria-pressed="false" title="Modo tela cheia">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v2H6v4H4V4Zm10 0h6v6h-2V6h-4V4ZM4 14h2v4h4v2H4v-6Zm14 0h2v6h-6v-2h4v-4Z" fill="currentColor"/></svg>
+        </button>
       </div>
     </div>
 
@@ -388,6 +391,31 @@
       </div>
       <p class="transport-hint">Arraste a letra com o dedo para rolar à mão a qualquer momento.</p>
     </footer>
+
+    <!-- Modo tela cheia: só a letra e o nome da música; controles discretos que somem durante a música -->
+    <div id="focus-controls" class="focus-controls" role="toolbar" aria-label="Controles da tela cheia" hidden>
+      <div class="fc-group">
+        <button type="button" id="fc-prev" class="fc-btn" aria-label="Música anterior">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5h2v14H6V5Zm3.5 7L19 5v14l-9.5-7Z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="fc-minus" class="fc-btn fc-text"><span class="fc-amount">−0,5 s</span><span class="sr-only fc-why"> (atrasar a letra)</span></button>
+        <button type="button" id="fc-play" class="fc-btn fc-play" aria-label="Iniciar">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8L7 4Z" fill="currentColor"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h4v16H6V4Zm8 0h4v16h-4V4Z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="fc-plus" class="fc-btn fc-text"><span class="fc-amount">+0,5 s</span><span class="sr-only fc-why"> (adiantar a letra)</span></button>
+        <button type="button" id="fc-next" class="fc-btn" aria-label="Próxima música">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 5h2v14h-2V5ZM14.5 12 5 19V5l9.5 7Z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="fc-group fc-font" role="group" aria-label="Tamanho da letra">
+        <button type="button" id="fc-font-down" class="fc-btn" aria-label="Diminuir a letra"><span aria-hidden="true" class="glyph">A<small>−</small></span></button>
+        <button type="button" id="fc-font-up" class="fc-btn" aria-label="Aumentar a letra"><span aria-hidden="true" class="glyph">A<small>+</small></span></button>
+      </div>
+    </div>
+    <button type="button" id="fc-exit" class="fc-btn fc-exit" aria-label="Sair da tela cheia" title="Sair da tela cheia (Esc)" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4h2v6H4V8h4V4Zm6 0h2v4h4v2h-6V4ZM4 14h6v6H8v-4H4v-2Zm10 0h6v2h-4v4h-2v-6Z" fill="currentColor"/></svg>
+    </button>
   </section>
 
   <!-- Avisos rápidos (visíveis) e anúncios para leitores de tela -->
