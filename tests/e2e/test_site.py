@@ -1,0 +1,685 @@
+"""Teste completo no navegador (Chromium + Playwright).
+
+O LRCLIB é simulado com respostas no formato real (veja tests/fixtures/lrclib.mjs):
+ids, nomes, durações, quais versões têm tempos e a estrutura das letras vieram da
+API de verdade; o texto das letras foi trocado por palavras inventadas.
+
+Uso:
+    pip install playwright && python -m playwright install chromium
+    python3 tests/e2e/test_site.py            (gera capturas de tela em tests/e2e/screens/)
+"""
+import json
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+SCREENS = ROOT / "tests" / "e2e" / "screens"
+SCREENS.mkdir(exist_ok=True)
+AXE = Path(sys.argv[1]) if len(sys.argv) > 1 else None  # caminho opcional do axe.min.js
+
+FX = json.loads(subprocess.check_output(["node", "tests/e2e/dump-fixtures.mjs"], cwd=ROOT))
+RESULTS = []
+
+
+def check(name, cond, detail=""):
+    RESULTS.append((name, bool(cond), detail))
+    print(("  ok      " if cond else "  FALHOU  ") + name + (f"  [{detail}]" if detail else ""))
+
+
+# ------------------------------------------------------------------ servidor local
+def free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+PORT = free_port()
+server = subprocess.Popen([sys.executable, str(ROOT / "tests/e2e/serve.py"), str(PORT)],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(0.8)
+BASE = f"http://127.0.0.1:{PORT}/"
+
+
+# ------------------------------------------------------------------ LRCLIB simulado
+class FakeLrclib:
+    def __init__(self):
+        self.searches = []
+        self.gets = []
+        self.headers = []
+        self.busy_left = 0
+        self.offline = False
+
+    def __call__(self, route, request):
+        url = request.url
+        self.headers.append(request.headers)
+        cors = {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Expose-Headers": "Retry-After",
+            "Content-Type": "application/json",
+        }
+        if self.offline:
+            return route.abort("internetdisconnected")
+        if "/api/search" in url:
+            q = re.search(r"q=([^&]*)", url).group(1).lower()
+            self.searches.append(q)
+            if "ocupado" in q and self.busy_left > 0:
+                self.busy_left -= 1
+                return route.fulfill(status=503, headers={**cors, "Retry-After": "1"},
+                                     body=json.dumps({"message": "The server is busy, please retry in a moment", "name": "ServerOverloaded", "statusCode": 503}))
+            if "erro" in q:
+                return route.fulfill(status=500, headers=cors, body=json.dumps({"message": "x", "name": "UnknownError", "statusCode": 500}))
+            body = FX["evidencias"] if "evid" in q or "ocupado" in q else FX["aquarela"] if "aquarela" in q else FX["trem"] if "trem" in q else []
+            return route.fulfill(status=200, headers=cors, body=json.dumps(body))
+        if "/api/get/" in url:
+            i = url.rsplit("/", 1)[1]
+            self.gets.append(i)
+            if i in FX["byId"]:
+                return route.fulfill(status=200, headers=cors, body=json.dumps(FX["byId"][i]))
+            return route.fulfill(status=404, headers=cors, body=json.dumps({"message": "Failed to find specified track", "name": "TrackNotFound", "statusCode": 404}))
+        return route.fulfill(status=404, headers=cors, body="{}")
+
+
+def new_page(browser, *, viewport=(1366, 768), reduced=False, clock=False, wake=True, sw=False, **ctx):
+    # sw=False: bloqueia o service worker nos testes comuns; a seção "sem internet" liga ele.
+    context = browser.new_context(viewport={"width": viewport[0], "height": viewport[1]},
+                                  reduced_motion="reduce" if reduced else "no-preference",
+                                  service_workers="allow" if sw else "block", **ctx)
+    if wake:  # o Chrome de verdade libera sozinho com a página visível; o Chrome sem tela precisa disto
+        context.grant_permissions(["screen-wake-lock"], origin=BASE.rstrip("/"))
+    page = context.new_page()
+    page.errors = []
+    page.on("console", lambda m: page.errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
+    page.on("pageerror", lambda e: page.errors.append(f"pageerror: {e}"))
+    fake = FakeLrclib()
+    context.route("https://lrclib.net/**", fake)  # no contexto: pega também o que passar pelo service worker
+    page.fake = fake
+    if clock:
+        page.clock.install()
+    page.goto(BASE)
+    return page
+
+
+def search(page, text, *, clock=False):
+    before = len(page.fake.searches)
+    page.fill("#search-input", text)
+    if clock:
+        page.clock.run_for(350)
+    else:
+        page.wait_for_timeout(350)
+    for _ in range(50):  # espera a busca chegar ao LRCLIB simulado
+        if len(page.fake.searches) > before or page.fake.offline:
+            break
+        page.wait_for_timeout(50)
+    page.wait_for_selector("#search-status:not(.is-loading)", timeout=5000)
+
+
+def new_device_page(p, browser, device, *, sw=True):
+    """Página simulando um tablet (tamanho, toque e navegador de tablet)."""
+    d = {k: v for k, v in p.devices[device].items() if k != "default_browser_type"}
+    context = browser.new_context(**d, service_workers="allow" if sw else "block")
+    context.grant_permissions(["screen-wake-lock"], origin=BASE.rstrip("/"))
+    page = context.new_page()
+    page.errors = []
+    page.on("console", lambda m: page.errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
+    page.on("pageerror", lambda e: page.errors.append(f"pageerror: {e}"))
+    fake = FakeLrclib()
+    context.route("https://lrclib.net/**", fake)
+    page.fake = fake
+    page.goto(BASE)
+    return page
+
+
+def setlist_titles(page):
+    return page.eval_on_selector_all("#setlist-items .set-title", "els => els.map(e => e.textContent)")
+
+
+def state(page):
+    return page.evaluate("window.__letraPalco.stage.debug()")
+
+
+def current_index(page):
+    return page.evaluate("[...document.querySelectorAll('#lyrics .line')].findIndex(l => l.classList.contains('is-current'))")
+
+
+def run_axe(page, label):
+    if not AXE:
+        return
+    # page.evaluate roda pelo protocolo do navegador, então a CSP do site não bloqueia o axe.
+    if not page.evaluate("typeof axe !== 'undefined'"):
+        page.evaluate(AXE.read_text())
+    res = page.evaluate("""async () => {
+        const r = await axe.run(document, { runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'] });
+        return r.violations.map(v => v.id + ' (' + v.nodes.length + '): ' + v.nodes.slice(0,2).map(n => n.target.join(' ')).join(' | '));
+    }""")
+    check(f"axe-core sem violações: {label}", not res, "; ".join(res))
+
+
+# ======================================================================= TESTES
+def main():
+  with sync_playwright() as p:
+      browser = p.chromium.launch()
+
+      print("\n1) Busca — Evidências (letra sincronizada)")
+      page = new_page(browser, clock=True)
+      check("página em pt-BR", page.get_attribute("html", "lang") == "pt-BR")
+      run_axe(page, "busca vazia")
+      page.click("#search-input")
+      page.keyboard.type("evidencias", delay=40)  # digitando rápido
+      page.clock.run_for(350)
+      page.wait_for_selector(".result")
+      check("espera 300 ms: digitar 'evidencias' gera 1 busca só", len(page.fake.searches) == 1, str(page.fake.searches))
+      hdr = page.fake.headers[-1]
+      check("envia o header Lrclib-Client", hdr.get("lrclib-client", "").startswith("Letra Palco v"), hdr.get("lrclib-client"))
+      badges = page.eval_on_selector_all(".result .badge", "els => els.map(e => e.textContent.trim())")
+      first_plain = badges.index("só texto") if "só texto" in badges else -1
+      check("sincronizadas aparecem primeiro", first_plain > 0 and all(b == "só texto" for b in badges[first_plain:]), str(badges))
+      check("versões repetidas removidas (10 → 8)", len(badges) == 8, str(len(badges)))
+      check("status com contagem", "8 resultados · 7 sincronizados" in page.inner_text("#search-status"))
+      page.screenshot(path=str(SCREENS / "01-busca-resultados.png"))
+      run_axe(page, "resultados")
+
+      page.keyboard.press("ArrowDown")
+      check("↓ no campo leva ao primeiro resultado", page.evaluate("document.activeElement.classList.contains('result')"))
+      page.keyboard.press("Enter")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("escolher usa /api/get/{id}", page.fake.gets == ["14962324"], str(page.fake.gets))
+      check("título no modo palco", page.inner_text("#stage-title") == "Evidências")
+      check("crédito 'Letras: LRCLIB' visível", page.is_visible("#transport-synced [data-credit]") and page.inner_text("#transport-synced [data-credit]") == "Letras: LRCLIB")
+      check("53 linhas desenhadas", page.locator("#lyrics .line").count() == 53)
+      check("antes de iniciar: nenhuma linha atual, botão 'Iniciar'", current_index(page) == -1 and page.inner_text("#btn-play") == "Iniciar")
+      check("mostra 'Começa em 13 s' na introdução", page.inner_text("#next-in") == "Começa em 13 s", page.inner_text("#next-in"))
+      run_axe(page, "modo palco")
+
+      print("\n2) Cronômetro, sincronia e navegação")
+      page.click("#btn-play")
+      page.clock.run_for(12_400)  # 12,4 s → primeira linha (00:12.28)
+      check("aos 12,4 s a linha 1 está em destaque", current_index(page) == 0, str(current_index(page)))
+      page.clock.run_for(18_500)  # 30,9 s → linha 5 (00:30.53)
+      check("aos 30,9 s a linha 5 está em destaque", current_index(page) == 4, str(current_index(page)))
+      page.clock.run_for(600)
+      vp = page.locator("#lyrics-viewport").bounding_box()
+      cur = page.locator("#lyrics .line.is-current").bounding_box()
+      center = (cur["y"] + cur["height"] / 2 - vp["y"]) / vp["height"]
+      check("linha atual centralizada a ~38% da altura", abs(center - 0.38) < 0.04, f"{center:.3f}")
+      styles = page.evaluate("""() => {
+          const ls = [...document.querySelectorAll('#lyrics .line')];
+          const c = getComputedStyle(ls[4]), n = getComputedStyle(ls[5]), pa = getComputedStyle(ls[2]);
+          return { cw: c.fontWeight, nw: n.fontWeight, ct: c.transform, nt: n.transform, cc: c.color, pc: pa.color, nc: n.color };
+      }""")
+      check("linha atual mais grossa (800 x 550)", styles["cw"] == "800" and styles["nw"] == "550", str(styles))
+      check("linha atual maior (sem escala; outras a 80%)", styles["ct"] == "none" and "0.8" in styles["nt"], f"{styles['ct']} / {styles['nt']}")
+      check("cores: dourado / anteriores esmaecidas / próximas claras",
+            styles["cc"] == "rgb(255, 201, 64)" and styles["pc"] == "rgb(154, 154, 154)" and styles["nc"] == "rgb(237, 237, 237)", str(styles))
+      page.screenshot(path=str(SCREENS / "02-palco-notebook.png"))
+
+      page.click("#btn-sync-plus")
+      check("+0,5 s mostra 'Sincronia +0,5 s'", page.inner_text("#sync-offset") == "+0,5 s")
+      page.click("#btn-sync-minus")
+      page.click("#btn-sync-minus")
+      check("−0,5 s duas vezes mostra '−0,5 s'", page.inner_text("#sync-offset") == "−0,5 s")
+      page.click("#btn-sync-plus")
+
+      page.locator("#btn-sync-plus").focus()
+      page.keyboard.press("Space")
+      check("Espaço pausa (mesmo com foco num botão)", page.inner_text("#btn-play") == "Continuar")
+      check("…e não aciona o botão focado", page.inner_text("#sync-offset") == "0,0 s", page.inner_text("#sync-offset"))
+      t1 = state(page)["lyricTime"]
+      page.clock.run_for(3000)
+      check("pausado: o tempo não anda", abs(state(page)["lyricTime"] - t1) < 0.01)
+      page.keyboard.press("ArrowDown")
+      check("↓ vai para a próxima linha", current_index(page) == 5)
+      page.keyboard.press("ArrowUp")
+      page.keyboard.press("ArrowUp")
+      check("↑ volta linhas", current_index(page) == 3)
+      page.keyboard.press("ArrowRight")
+      check("→ = +0,5 s", page.inner_text("#sync-offset") == "+0,5 s")
+      page.keyboard.press("ArrowLeft")
+
+      page.clock.run_for(1000)  # termina a rolagem suave antes de tocar
+      page.locator("#lyrics .line").nth(20).click()
+      page.clock.run_for(100)
+      check("tocar numa linha pula até ela (linha 21, 01:46)", current_index(page) == 20 and page.inner_text("#clock") == "01:46", page.inner_text("#clock"))
+      page.keyboard.press("Space")
+      page.clock.run_for(5_300)  # 01:41.7 + 5,3 = 01:47 → linha 21 (01:46.92)
+      check("continua andando depois do pulo", current_index(page) == 21, str(current_index(page)))
+
+      page.mouse.move(600, 400)
+      page.mouse.wheel(0, 600)
+      page.clock.run_for(100)
+      check("rolar à mão mostra 'Voltar à linha atual'", page.is_visible("#btn-follow"))
+      page.clock.run_for(4_500)
+      check("depois de 4 s volta a seguir a letra sozinho", page.is_hidden("#btn-follow"))
+
+      page.click("#btn-restart")
+      check("Reiniciar: 00:00, sem linha atual, botão 'Iniciar'",
+            page.inner_text("#clock") == "00:00" and current_index(page) == -1 and page.inner_text("#btn-play") == "Iniciar")
+
+      print("\n3) Tamanho da fonte, espaçamento, ajustes")
+      for _ in range(20):
+          page.keyboard.press("+")
+      check("'+' para no máximo de 96 px", page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lyric-size').trim()") == "96px")
+      for _ in range(30):
+          page.keyboard.press("-")
+      check("'−' para no mínimo de 28 px", page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lyric-size').trim()") == "28px")
+      page.click("#btn-font-up")
+      check("botão A+ aumenta (28 → 32 px) e avisa", page.inner_text("#toast") == "Letra: 32 px")
+      page.click("#btn-settings")
+      check("Ajustes abre e foca o tamanho da letra", page.is_visible("#settings-panel") and page.evaluate("document.activeElement.id") == "font-size")
+      page.keyboard.press("Space")
+      check("Espaço num controle deslizante não dá play", page.inner_text("#btn-play") == "Iniciar")
+      page.locator("#line-spacing").fill("2")
+      check("espaçamento muda (2×)", page.inner_text("#line-spacing-value") == "2,0×" and page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--lyric-gap').trim()") == "2")
+      page.locator("#font-size").fill("64")
+      page.screenshot(path=str(SCREENS / "03-ajustes.png"))
+      run_axe(page, "painel de ajustes")
+      page.keyboard.press("Escape")
+      check("Esc fecha os ajustes e devolve o foco", page.is_hidden("#settings-panel") and page.evaluate("document.activeElement.id") == "btn-settings")
+
+      page.keyboard.press("f")
+      page.wait_for_timeout(500)  # a tela cheia do navegador leva um instante (tempo real)
+      fs = page.evaluate("!!document.fullscreenElement")
+      toast_text = page.text_content("#toast")
+      check("F pede tela cheia (ou avisa se o navegador recusar)",
+            (fs and page.get_attribute("#btn-fullscreen", "aria-pressed") == "true") or "tela cheia" in toast_text,
+            "ligou" if fs else f"navegador recusou: '{toast_text}'")
+      if fs:
+          page.keyboard.press("f")
+          page.wait_for_timeout(500)
+          check("F de novo sai da tela cheia", not page.evaluate("!!document.fullscreenElement"))
+
+      check("tela sempre acesa (Wake Lock) ligada no modo palco", page.is_visible("#wake-pill"), page.text_content("#wake-status"))
+
+      page.click("#btn-back")
+      page.wait_for_selector("#search-view:not([hidden])")
+      check("ao voltar para a busca, a tela pode apagar de novo (Wake Lock solto)", page.is_hidden("#wake-pill"))
+      check("voltar para a busca devolve o foco ao campo", page.evaluate("document.activeElement.id") == "search-input")
+      page.go_forward()
+      page.go_back()
+      check("gesto 'voltar' do navegador fica no site (na busca)", page.is_visible("#search-view") and page.url.startswith(BASE))
+      check("sem erros no console", not page.errors, "; ".join(page.errors))
+      page.context.close()
+
+      print("\n4) Aquarela — pausas instrumentais")
+      page = new_page(browser, clock=True)
+      search(page, "aquarela toquinho", clock=True)
+      page.click(".result >> nth=0")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("61 linhas, 4 pausas '♪' com texto para leitor de tela",
+            page.locator("#lyrics .line").count() == 61 and page.locator("#lyrics .line.is-break .sr-only").count() == 4)
+      page.click("#btn-play")
+      page.clock.run_for(23_000)  # 23 s: pausa entre 00:21.81 e 00:27.76
+      check("na pausa mostra 'Volta em 5 s'", page.inner_text("#next-in") == "Volta em 5 s", page.inner_text("#next-in"))
+      check("sem erros no console", not page.errors, "; ".join(page.errors))
+      page.context.close()
+
+      print("\n5) Trem das Onze — versão SEM letra sincronizada (rolagem)")
+      page = new_page(browser, clock=True)
+      search(page, "trem das onze adoniran", clock=True)
+      rows = page.eval_on_selector_all(".result", "els => els.map(e => e.querySelector('.badge').textContent.trim() + ' ' + e.dataset.id)")
+      check("sincronizadas antes; a versão 10727799 aparece como 'só texto'", rows[-1] == "só texto 10727799" and rows[0].startswith("sincronizada"), str(rows))
+      page.click(".result[data-id='10727799']")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("abre em rolagem livre (controles de velocidade)", page.is_visible("#transport-scroll") and page.is_hidden("#transport-synced"))
+      check("opção 'no tempo da gravação' desativada", page.is_disabled("#mode-synced"))
+      check("22 linhas e 6 quebras de estrofe preservadas",
+            page.locator("#lyrics .line").count() == 22 and page.locator("#lyrics .line.stanza-start").count() == 6)
+      check("crédito 'Letras: LRCLIB' na rolagem", page.inner_text("#transport-scroll [data-credit]") == "Letras: LRCLIB")
+      page.screenshot(path=str(SCREENS / "04-rolagem-notebook.png"))
+      top0 = page.evaluate("document.querySelector('#lyrics-viewport').scrollTop")
+      page.click("#btn-scroll")
+      check("botão vira 'Pausar'", page.inner_text("#btn-scroll") == "Pausar")
+      page.clock.run_for(10_000)
+      top1 = page.evaluate("document.querySelector('#lyrics-viewport').scrollTop")
+      pxps = state(page)["speedPxPerSec"]
+      check("rola sozinha (~16 linhas/min)", abs((top1 - top0) - pxps * 10) < pxps * 1.5, f"andou {top1 - top0:.0f}px, esperado {pxps * 10:.0f}px")
+      check("linha atual acompanha a rolagem", current_index(page) >= 2, str(current_index(page)))
+      page.click("#btn-faster")
+      page.click("#btn-faster")
+      check("velocidade ajustável (16 → 20 linhas/min)", page.inner_text("#speed-value") == "20 linhas/min")
+      page.mouse.move(600, 400)
+      page.mouse.wheel(0, 300)
+      page.wait_for_timeout(400)  # rolagem do navegador (tempo real)
+      page.clock.run_for(50)
+      top2 = page.evaluate("document.querySelector('#lyrics-viewport').scrollTop")
+      page.clock.run_for(1000)
+      top2b = page.evaluate("document.querySelector('#lyrics-viewport').scrollTop")
+      pxps = state(page)["speedPxPerSec"]
+      check("rolagem à mão é respeitada e a automática continua dali",
+            top2 > top1 + 150 and 0 <= top2b - top2 < pxps * 1.6, f"{top1:.0f} → mão {top2:.0f} → 1 s depois {top2b:.0f}")
+      page.keyboard.press("Space")
+      top3 = page.evaluate("document.querySelector('#lyrics-viewport').scrollTop")
+      page.clock.run_for(3000)
+      check("Espaço pausa a rolagem", abs(page.evaluate("document.querySelector('#lyrics-viewport').scrollTop") - top3) < 1)
+      page.click("#btn-top")
+      page.clock.run_for(800)
+      check("'Começo' volta para a primeira linha", current_index(page) == 0)
+      check("sem erros no console", not page.errors, "; ".join(page.errors))
+      page.context.close()
+
+      print("\n6) Não encontrei, colar letra, erros")
+      page = new_page(browser)
+      search(page, "xyzzy música inexistente")
+      check("mensagem 'Não encontrei'", page.inner_text("#search-status").startswith("Não encontrei"))
+      check("botão 'Colar a letra manualmente' em destaque", page.evaluate("document.querySelector('.manual-entry').classList.contains('is-prominent')"))
+      page.click("#open-paste")
+      check("janela de colar abre com o nome buscado", page.is_visible("#paste-dialog") and page.input_value("#paste-name") == "xyzzy música inexistente")
+      page.click("#paste-dialog button[type=submit]")
+      check("pede a letra se o campo estiver vazio", "Cole a letra" in page.inner_text("#paste-error"))
+      run_axe(page, "janela de colar")
+      page.fill("#paste-name", "")
+      page.fill("#paste-text", "[ar:Banda da Casa]\n[ti:Música Nova]\n[00:02.00]Primeira linha\n[00:05.00][00:20.00]Refrão que repete\n[00:09.00]\n[00:12.00]Terceira")
+      page.click("#paste-dialog button[type=submit]")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      texts = page.eval_on_selector_all("#lyrics .line", "els => els.map(e => e.textContent)")
+      check("LRC colado: metadados viram título, várias marcações viram 2 refrões",
+            page.inner_text("#stage-title") == "Música Nova" and texts == ["Primeira linha", "Refrão que repete", "♪Pausa instrumental", "Terceira", "Refrão que repete"], str(texts))
+      check("crédito muda para 'Letra colada por você'", page.inner_text("#transport-synced [data-credit]") == "Letra colada por você")
+      page.click("#btn-back")
+      page.click("#open-paste")
+      page.fill("#paste-text", "Verso um\nVerso dois\n\n\nRefrão\n")
+      page.click("#paste-dialog button[type=submit]")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("texto simples colado abre em rolagem com estrofes", page.is_visible("#transport-scroll") and page.locator("#lyrics .line.stanza-start").count() == 1)
+      page.click("#btn-back")
+
+      search(page, "dar erro")
+      check("erro 500: mensagem e botão 'Tentar de novo'", page.is_visible("#search-retry") and "Algo deu errado" in page.inner_text("#search-status"))
+      page.fake.busy_left = 1
+      page.fill("#search-input", "ocupado")
+      page.wait_for_selector("#search-status:has-text('Tentando de novo em 1 s')", timeout=3000)
+      check("503 + Retry-After: avisa e espera 1 s", True)
+      page.wait_for_selector(".result", timeout=4000)
+      check("…e depois mostra os resultados", page.locator(".result").count() == 8)
+      page.fake.offline = True
+      search(page, "sem internet")
+      check("sem internet: tenta o proxy e mostra 'Não consegui falar com o LRCLIB'", "Não consegui falar" in page.inner_text("#search-status"), page.inner_text("#search-status"))
+      page.fake.offline = False
+      page.goto(BASE + "?link=1#/musica/999")
+      page.wait_for_selector("#search-status.is-error")
+      check("link direto para id inexistente (404) mostra aviso", "não está mais disponível" in page.inner_text("#search-status"))
+      page.goto(BASE + "?link=2#/musica/6886694")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("link direto #/musica/6886694 abre Aquarela", page.inner_text("#stage-title") == "Aquarela")
+      page.go_back()
+      page.evaluate("location.hash = '#/musica/14962324'")
+      page.wait_for_selector("#stage-title:has-text('Evidências')")
+      check("trocar o endereço com o site aberto também abre a música", page.is_visible("#stage-view"))
+      page.go_back()
+      check("…e 'voltar' leva para a busca", page.is_visible("#search-view"))
+      # erros de rede de propósito (500, 503, 404, sem internet) aparecem no console do navegador; o resto não pode
+      errs = [e for e in page.errors if "Failed to load resource" not in e and "ERR_INTERNET_DISCONNECTED" not in e]
+      check("sem erros inesperados no console", not errs, "; ".join(errs))
+      page.context.close()
+
+      print("\n7) Menos movimento, tema claro, fonte para dislexia")
+      page = new_page(browser, reduced=True)
+      check("prefers-reduced-motion respeitado", page.get_attribute("html", "data-motion") == "reduce")
+      search(page, "evidencias")
+      page.click(".result >> nth=0")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      page.locator("#lyrics .line").nth(10).click()
+      tr = page.evaluate("getComputedStyle(document.querySelectorAll('#lyrics .line')[10]).transitionDuration")
+      check("sem animação de transição", tr.startswith("0s"), tr)
+      page.wait_for_timeout(50)
+      vp = page.locator("#lyrics-viewport").bounding_box()
+      cur = page.locator("#lyrics .line.is-current").bounding_box()
+      check("rolagem instantânea (já posicionada em 50 ms)", abs((cur["y"] + cur["height"] / 2 - vp["y"]) / vp["height"] - 0.38) < 0.04)
+      page.click("#btn-settings")
+      page.check("#opt-light")
+      page.check("#opt-dyslexic")
+      page.wait_for_timeout(400)
+      check("tema claro aplicado", page.get_attribute("html", "data-theme") == "light")
+      fam = page.evaluate("getComputedStyle(document.querySelector('#lyrics .line')).fontFamily")
+      check("fonte OpenDyslexic aplicada", fam.startswith('"OpenDyslexic"') or fam.startswith("OpenDyslexic"), fam)
+      loaded = page.evaluate("document.fonts.check('700 32px OpenDyslexic')")
+      check("fonte OpenDyslexic carregada", loaded)
+      w = page.evaluate("[getComputedStyle(document.querySelector('#lyrics .line.is-current')).fontWeight, getComputedStyle(document.querySelector('#lyrics .line:not(.is-current)')).fontWeight]")
+      check("com OpenDyslexic a linha atual continua mais grossa (700 x 400)", w == ["700", "400"], str(w))
+      page.click("#settings-close")
+      page.screenshot(path=str(SCREENS / "05-tema-claro-dislexia.png"))
+      run_axe(page, "tema claro")
+      page.reload()
+      check("preferências lembradas após recarregar", page.get_attribute("html", "data-theme") == "light" and page.get_attribute("html", "data-font") == "dyslexic")
+      page.context.close()
+
+      page = new_page(browser, wake=False)
+      page.click("#open-paste")
+      page.fill("#paste-text", "linha um\nlinha dois")
+      page.click("#paste-dialog button[type=submit]")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      page.wait_for_timeout(300)
+      check("se o aparelho negar a tela acesa, explica o que fazer", "bloqueio automático" in page.text_content("#wake-status"))
+      page.context.close()
+
+      print("\n8) Celular, tablet e notebook (retrato e paisagem)")
+      sizes = {
+          "celular-retrato": (390, 844),
+          "celular-paisagem": (844, 390),
+          "celular-pequeno": (360, 640),
+          "tablet-retrato": (820, 1180),
+          "tablet-paisagem": (1180, 820),
+          "notebook": (1366, 768),
+      }
+      for name, (w, h) in sizes.items():
+          page = new_page(browser, viewport=(w, h), has_touch=w < 1300, is_mobile=w < 600)
+          search(page, "evidencias")
+          if name == "celular-retrato":
+              page.screenshot(path=str(SCREENS / f"06-{name}-busca.png"))
+          page.click(".result >> nth=0")
+          page.wait_for_selector("#stage-view:not([hidden])")
+          page.locator("#lyrics .line").nth(6).click()
+          page.wait_for_timeout(700)
+          overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+          small = page.evaluate("""() => [...document.querySelectorAll('#stage-view button, #stage-view .segmented label')]
+              .filter(b => b.offsetParent && !b.closest('[hidden]'))
+              .map(b => { const r = b.getBoundingClientRect(); return [b.id || b.textContent.trim(), Math.round(r.width), Math.round(r.height)]; })
+              .filter(([, w, h]) => w < 48 || h < 48)""")
+          vis = page.evaluate("""() => { const vp = document.querySelector('#lyrics-viewport').getBoundingClientRect();
+              const c = document.querySelector('#lyrics .line.is-current').getBoundingClientRect();
+              return { lyricsH: Math.round(vp.height), inside: c.top >= vp.top && c.bottom <= vp.bottom }; }""")
+          check(f"{name} {w}x{h}: sem rolagem lateral, alvos ≥ 48 px, linha atual visível",
+                not overflow and not small and vis["inside"], f"altura da letra {vis['lyricsH']}px; pequenos={small}")
+          page.screenshot(path=str(SCREENS / f"07-{name}.png"))
+          page.context.close()
+
+      print("\n9) Teclado: foco visível")
+      page = new_page(browser)
+      page.keyboard.press("Tab")
+      focus = page.evaluate("(() => { const s = getComputedStyle(document.activeElement); return [document.activeElement.id, s.outlineStyle, s.outlineWidth]; })()")
+      check("Tab foca o campo de busca com contorno visível", focus[0] == "search-input" and focus[1] == "solid" and focus[2] == "3px", str(focus))
+      search(page, "aquarela")
+      page.keyboard.press("Tab")
+      page.keyboard.press("Tab")
+      page.screenshot(path=str(SCREENS / "08-foco-teclado.png"))
+      page.context.close()
+
+      print("\n10) Tablet + sem internet (repertório salvo no aparelho)")
+      page = new_device_page(p, browser, "iPad Pro 11 landscape")
+      ready = page.evaluate("navigator.serviceWorker.ready.then(() => true)")
+      page.wait_for_selector("#offline-ready:not([hidden])")
+      check("service worker instalado: 'Pronto para usar sem internet'", ready and page.is_visible("#offline-ready"))
+      check("repertório vazio explica como salvar", page.is_visible("#setlist-empty"))
+
+      search(page, "evidencias chitaozinho")
+      page.tap(".result-save >> nth=0")
+      page.wait_for_selector(".result-save[data-saved='true']")
+      check("toque em 'Salvar' no resultado guarda a música (nº 1)", "salva no repertório (nº 1)" in page.text_content("#toast"), page.text_content("#toast"))
+      check("salvar usou /api/get/{id}", page.fake.gets[-1:] == ["14962324"], str(page.fake.gets))
+      search(page, "aquarela toquinho")
+      page.tap(".result-save >> nth=0")
+      page.wait_for_selector(".result-save[data-saved='true']")
+      search(page, "trem das onze adoniran")
+      page.tap(".result-save[data-id='10727799']")
+      page.wait_for_selector(".result-save[data-id='10727799'][data-saved='true']")
+      page.fill("#search-input", "")
+      page.tap("#open-paste")
+      page.fill("#paste-name", "Abertura da banda")
+      page.fill("#paste-text", "Boa noite, gente\nVamos cantar\n\nRefrão da casa")
+      page.tap("#paste-dialog button[type=submit]")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      page.tap("#btn-save")
+      check("letra colada também pode ser salva (botão vira 'Salva')", page.inner_text("#btn-save .save-label") == "Salva")
+      page.tap("#btn-back")
+      page.wait_for_selector("#search-view:not([hidden])")
+      check("repertório com 4 músicas, na ordem em que foram salvas",
+            setlist_titles(page) == ["Evidências", "Aquarela", "Adoniran Barbosa O trem das onze", "Abertura da banda"]
+            and page.inner_text("#setlist-count") == "4 músicas", str(setlist_titles(page)))
+      page.tap("#setlist-items .set-item:nth-child(4) [data-role='up']")
+      page.tap("#setlist-items .set-item:nth-child(3) [data-role='up']")
+      page.tap("#setlist-items .set-item:nth-child(2) [data-role='up']")
+      check("ordem do show ajustável (abertura subiu para 1º)", setlist_titles(page)[0] == "Abertura da banda", str(setlist_titles(page)))
+      page.screenshot(path=str(SCREENS / "09-tablet-repertorio.png"))
+      run_axe(page, "repertório")
+
+      # ---------- sem internet ----------
+      requests_before = len(page.fake.searches) + len(page.fake.gets)
+      page.context.set_offline(True)
+      page.reload()
+      page.wait_for_selector("#setlist-items .set-item")
+      check("SEM INTERNET: o site abre mesmo assim", page.title() == "Letra Palco")
+      check("aviso de sem internet aparece", page.is_visible("#net-banner"))
+      check("repertório continua lá (4 músicas)", len(setlist_titles(page)) == 4)
+      check("fonte de leitura carregada sem internet", page.evaluate("document.fonts.load('700 40px \"Atkinson Hyperlegible Next\"').then(f => f.length > 0)"))
+      search(page, "outra musica")
+      check("busca sem internet avisa e aponta para o repertório", "Sem internet agora" in page.inner_text("#search-status"), page.inner_text("#search-status"))
+
+      page.tap("#setlist-items .set-item:nth-child(2) [data-role='open']")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("abre 'Evidências' do aparelho: 53 linhas, crédito LRCLIB",
+            page.inner_text("#stage-title") == "Evidências" and page.locator("#lyrics .line").count() == 53
+            and page.inner_text("#transport-synced [data-credit]") == "Letras: LRCLIB")
+      page.tap("#btn-play")
+      page.wait_for_timeout(300)
+      page.locator("#lyrics .line").nth(8).tap()
+      page.wait_for_timeout(700)
+      check("tocar numa linha com o dedo pula até ela", current_index(page) == 8, str(current_index(page)))
+      page.keyboard.press("PageDown")
+      check("pedal Bluetooth (PageDown) avança uma linha", current_index(page) == 9, str(current_index(page)))
+      page.keyboard.press("PageUp")
+      check("pedal Bluetooth (PageUp) volta uma linha", current_index(page) == 8)
+      sel = page.evaluate("[getComputedStyle(document.querySelector('#lyrics')).userSelect, getComputedStyle(document.querySelector('#lyrics-viewport')).touchAction]")
+      check("letra sem seleção de texto e sem zoom por toque duplo", sel == ["none", "manipulation"], str(sel))
+      page.tap("#btn-sync-plus")
+      page.screenshot(path=str(SCREENS / "10-tablet-palco-sem-internet.png"))
+      check("'Próxima' aparece com o nome da próxima música",
+            page.is_visible("#btn-next-song") and "Aquarela" in page.text_content("#btn-next-song"))
+      page.tap("#btn-next-song")
+      page.wait_for_selector("#stage-title:has-text('Aquarela')")
+      check("'Próxima' abre a música seguinte sem internet", page.locator("#lyrics .line").count() == 61)
+      page.keyboard.press("n")
+      page.wait_for_selector("#stage-title:has-text('trem das onze')")
+      check("tecla N também vai para a próxima (Trem das Onze, rolagem)", page.is_visible("#transport-scroll"))
+      check("na última música não aparece 'Próxima'", page.is_hidden("#btn-next-song"))
+      page.keyboard.press("n")
+      check("N na última avisa que acabou o repertório", "última música" in page.text_content("#toast"))
+      page.go_back()
+      page.wait_for_selector("#search-view:not([hidden])")
+      check("'voltar' depois de várias músicas leva para a busca", page.is_visible("#setlist"))
+      subs = page.eval_on_selector_all("#setlist-items .set-sub", "els => els.map(e => e.textContent)")
+      check("o ajuste de sincronia ficou guardado na música", "sincronia +0,5 s" in subs[1], subs[1])
+      page.tap("#setlist-items .set-item:nth-child(2) [data-role='open']")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("ao reabrir, a sincronia volta em +0,5 s", page.inner_text("#sync-offset") == "+0,5 s")
+      page.tap("#btn-back")
+      page.goto(BASE + "?offline=1#/musica/6886694")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      check("link direto sem internet abre a cópia salva (Aquarela)", page.inner_text("#stage-title") == "Aquarela")
+      page.go_back()
+      page.wait_for_selector("#search-view:not([hidden])")
+      page.tap("#setlist-items .set-item:nth-child(4) [data-role='remove']")
+      check("'Remover' pede confirmação", page.inner_text("#setlist-items .set-item:nth-child(4) .set-remove") == "Confirmar")
+      page.tap("#setlist-items .set-item:nth-child(4) [data-role='remove']")
+      check("segundo toque remove (fica com 3)", len(setlist_titles(page)) == 3)
+      check("sem internet, nada foi pedido ao LRCLIB", len(page.fake.searches) + len(page.fake.gets) == requests_before)
+      page.context.set_offline(False)
+      page.wait_for_timeout(200)
+      check("internet voltou: o aviso some", page.is_hidden("#net-banner"))
+      errs = [e for e in page.errors if "Failed to load resource" not in e and "ERR_INTERNET_DISCONNECTED" not in e]
+      check("sem erros no console", not errs, "; ".join(errs))
+      page.context.close()
+
+      for device in ["iPad Pro 11", "iPad Mini", "Galaxy Tab S4", "Galaxy Tab S4 landscape"]:
+          page = new_device_page(p, browser, device, sw=False)
+          search(page, "evidencias")
+          page.tap(".result-save >> nth=0")
+          page.wait_for_selector(".result-save[data-saved='true']")
+          page.tap(".result >> nth=0")
+          page.wait_for_selector("#stage-view:not([hidden])")
+          page.locator("#lyrics .line").nth(6).tap()
+          page.wait_for_timeout(700)
+          w, h = page.viewport_size["width"], page.viewport_size["height"]
+          overflow = page.evaluate("document.documentElement.scrollWidth > window.innerWidth")
+          small = page.evaluate("""() => [...document.querySelectorAll('#stage-view button')]
+              .filter(b => b.offsetParent && !b.closest('[hidden]'))
+              .map(b => { const r = b.getBoundingClientRect(); return [b.id || b.textContent.trim(), Math.round(r.width), Math.round(r.height)]; })
+              .filter(([, w, h]) => w < 48 || h < 48)""")
+          top_fits = page.evaluate("(() => { const t = document.querySelector('.stage-top'); return t.scrollWidth <= t.clientWidth + 1; })()")
+          inside = page.evaluate("""(() => { const vp = document.querySelector('#lyrics-viewport').getBoundingClientRect();
+              const c = document.querySelector('#lyrics .line.is-current').getBoundingClientRect();
+              return c.top >= vp.top && c.bottom <= vp.bottom; })()""")
+          check(f"{device} {w}x{h}: barra cabe, botões ≥ 48 px, linha atual visível",
+                not overflow and not small and top_fits and inside, f"pequenos={small} barra_cabe={top_fits}")
+          page.screenshot(path=str(SCREENS / f"11-{device.replace(' ', '-').lower()}.png"))
+          page.context.close()
+
+      print("\n11) Instalar como app (clicar no ícone e já abrir)")
+      page = new_device_page(p, browser, "Galaxy Tab S4 landscape")
+      check("Android: sem convite do navegador, o cartão fica escondido", page.is_hidden("#install-card"))
+      page.evaluate("""() => {
+          const e = new Event('beforeinstallprompt');
+          e.prompt = () => { window.__prompted = true; return Promise.resolve(); };
+          e.userChoice = Promise.resolve({ outcome: 'accepted' });
+          window.dispatchEvent(e);
+      }""")
+      check("Android: navegador pode instalar → aparece 'Instalar app'", page.is_visible("#install-card") and page.is_visible("#btn-install"))
+      page.screenshot(path=str(SCREENS / "12-instalar-android.png"))
+      run_axe(page, "cartão instalar (Android)")
+      page.tap("#btn-install")
+      page.wait_for_timeout(200)
+      check("um toque em 'Instalar app' abre a instalação do navegador", page.evaluate("window.__prompted === true"))
+      check("depois de aceitar, o cartão some", page.is_hidden("#install-card"))
+      page.evaluate("window.dispatchEvent(new Event('appinstalled'))")
+      check("avisa que agora é só tocar no ícone", "tocar no ícone" in page.text_content("#toast"))
+      page.context.close()
+
+      page = new_device_page(p, browser, "iPad Pro 11", sw=False)
+      check("iPad no Safari: mostra os 2 passos (Compartilhar → Tela de Início)",
+            page.is_visible("#install-card") and page.is_visible("#install-apple-steps") and page.is_hidden("#btn-install"))
+      page.screenshot(path=str(SCREENS / "13-instalar-ipad.png"))
+      run_axe(page, "cartão instalar (iPad)")
+      page.tap("#install-dismiss")
+      check("'Agora não' esconde o cartão", page.is_hidden("#install-card"))
+      page.reload()
+      check("…e ele não volta ao recarregar", page.is_hidden("#install-card"))
+      page.context.close()
+
+      d = {k: v for k, v in p.devices["iPad Pro 11"].items() if k != "default_browser_type"}
+      context = browser.new_context(**d, service_workers="block")
+      context.add_init_script("Object.defineProperty(navigator, 'standalone', { get: () => true })")
+      page = context.new_page()
+      page.goto(BASE)
+      page.wait_for_selector("#search-input")
+      check("aberto pelo ícone (app instalado): nada de cartão, vai direto ao uso", page.is_hidden("#install-card"))
+      context.close()
+
+      browser.close()
+
+
+
+try:
+    main()
+finally:
+    server.terminate()
+
+failed = [r for r in RESULTS if not r[1]]
+print(f"\n{len(RESULTS) - len(failed)} de {len(RESULTS)} verificações passaram.")
+sys.exit(1 if failed else 0)

@@ -1,0 +1,180 @@
+# Letra Palco
+
+Site para a cantora ler a letra durante o show sem se perder. Ela digita o nome da música (ou do artista), escolhe o resultado e a letra aparece em tela cheia, grande e animada, com a linha atual em destaque.
+
+- Sem cadastro, sem login, sem anúncios e sem banco de dados em servidor.
+- As letras vêm do [LRCLIB](https://lrclib.net) (API aberta, sem chave), buscadas na hora.
+- **Funciona sem internet**: as músicas salvas no **Meu repertório** ficam no próprio aparelho e abrem em modo avião.
+- Feito para **tablet** (iPad e Android), mas também funciona em celular e notebook.
+- Site estático: HTML, CSS e JavaScript puro. Não precisa de build.
+
+## Como usar no show
+
+1. Digite a música ou o artista. Os resultados aparecem enquanto você digita.
+2. Escolha uma versão. As que têm o selo **sincronizada** andam sozinhas no tempo da gravação e aparecem primeiro.
+3. No modo palco, aperte **Iniciar** quando a música começar.
+4. Se a letra adiantar ou atrasar, use **−0,5 s** / **+0,5 s**. Também dá para **tocar numa linha** para pular até ela.
+5. Se a banda tocar num andamento diferente da gravação, abra **Ajustes → Rolagem livre**. A letra passa a subir numa velocidade que você controla.
+6. Não achou a música? Use **Colar a letra manualmente**. Funciona com texto comum ou com LRC (com tempos).
+
+### Atalhos de teclado (no modo palco)
+
+| Tecla | O que faz |
+|---|---|
+| Espaço | Iniciar / pausar |
+| ↑ / ↓ ou Page Up / Page Down | Linha anterior / próxima (pedal Bluetooth) |
+| N | Próxima música do repertório |
+| ← / → | Sincronia −0,5 s / +0,5 s (na rolagem livre: velocidade) |
+| + / − | Letra maior / menor (28 a 96 px) |
+| F | Tela cheia |
+| Esc | Fechar os ajustes |
+
+Os atalhos podem ser desligados em **Ajustes**.
+
+## Virar app: tocar no ícone e já abrir
+
+O Letra Palco já é um app instalável (PWA). Não precisa de loja nem de pagar nada:
+
+1. Publique o site uma vez (veja **Publicar de graça**).
+2. Abra o endereço no tablet. Na tela inicial do site aparece o cartão **Instale o app neste aparelho**:
+   - **Android:** toque em **Instalar app** e confirme.
+   - **iPad/iPhone:** o cartão mostra os 2 toques: **Compartilhar → Adicionar à Tela de Início**.
+3. Pronto: o ícone **Letra Palco** fica na tela inicial. Um toque e ele abre direto em tela cheia, sem barra do navegador e sem internet (com as músicas salvas no repertório).
+
+### E um app de loja (Play Store / App Store)?
+
+Dá, mas para uma cantora só não costuma valer a pena:
+
+- **Android (APK):** o [PWABuilder](https://www.pwabuilder.com) gera um APK a partir do endereço publicado, sem programar. Dá para instalar o APK direto no tablet. Para publicar na Play Store, a conta de desenvolvedor custa US$ 25 uma vez.
+- **iPad (App Store):** precisa de um Mac com Xcode e da conta Apple Developer (US$ 99 por ano).
+
+## Preparar o tablet para o show (sem internet)
+
+O site precisa estar publicado (veja **Publicar de graça**, abaixo), porque o modo sem internet só funciona em endereço `https://`.
+
+1. **Com internet**, abra o site no tablet.
+2. **Instale na tela inicial** e abra sempre pelo ícone (assim também some a barra do navegador):
+   - **iPad (Safari):** botão Compartilhar → **Adicionar à Tela de Início**.
+   - **Tablet Android (Chrome):** menu ⋮ → **Instalar app** (ou **Adicionar à tela inicial**).
+3. **Dentro do app aberto pelo ícone**, busque cada música do show e toque em **Salvar**. Letra colada também pode ser salva: abra no modo palco e toque em **Salvar**.
+4. Arrume a ordem do show com as setas ↑ ↓ da lista **Meu repertório**.
+5. Quando aparecer **"Pronto para usar sem internet neste aparelho"**, ponha o tablet em **modo avião** e confira se as músicas abrem.
+
+No show, toque na primeira música do repertório e, ao terminar, em **Próxima** (ou tecla **N**).
+
+**Importante:**
+
+- No iPad e no iPhone, o app aberto pelo ícone tem um armazenamento **separado** do Safari. Monte o repertório dentro do app aberto pelo ícone, não no Safari.
+- Cada música salva lembra o ajuste de sincronia (±0,5 s) e o modo de leitura escolhidos para ela.
+- O repertório fica **só naquele aparelho e naquele navegador**. Ele não vai para nenhum servidor e não passa sozinho de um aparelho para outro.
+- Apagar os dados do site nas configurações do navegador apaga o repertório. O site pede ao navegador para não apagar sozinho quando faltar espaço.
+
+### Pedal Bluetooth (virar a página com o pé)
+
+Pedais como AirTurn ou PageFlip funcionam como um teclado. Deixe o pedal no modo que manda **↑/↓** ou **Page Up/Page Down**: cada toque vai para a linha anterior ou para a próxima. Evite o modo **←/→**, porque essas teclas ajustam a sincronia em ±0,5 s.
+
+## Rodar no seu computador
+
+Precisa só de um servidor de arquivos simples. O site usa módulos JavaScript, por isso abrir o `index.html` com dois cliques não funciona.
+
+Com Python (já vem no macOS e na maioria dos Linux):
+
+```bash
+cd letra-palco
+python3 -m http.server 8000
+```
+
+Ou com Node.js:
+
+```bash
+cd letra-palco
+npx serve -l 8000 .
+```
+
+Depois abra <http://localhost:8000> no navegador.
+
+Para testar no celular na mesma rede Wi-Fi, abra `http://IP-DO-COMPUTADOR:8000`. A tela sempre acesa só funciona em `https://` ou em `localhost`, então para o show use a versão publicada (abaixo).
+
+## Publicar de graça
+
+Antes de publicar, troque `APP_URL` em `js/config.js` pelo endereço do seu site ou repositório. Esse endereço vai no header `Lrclib-Client`, que identifica o app para o LRCLIB.
+
+Toda vez que publicar uma versão nova, troque também o valor de `VERSION` no começo do `sw.js` (por exemplo, para a data do dia). O tablet baixa a versão nova sozinho na próxima vez que abrir o site com internet.
+
+### Opção 1: GitHub Pages (mais simples)
+
+1. Crie um repositório no GitHub e envie todos os arquivos desta pasta.
+2. No repositório, vá em **Settings → Pages**.
+3. Em **Source**, escolha **Deploy from a branch**, a branch `main` e a pasta `/ (root)`. Salve.
+4. Em 1 ou 2 minutos o site fica em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
+
+O GitHub Pages não roda o proxy opcional, mas ele não é necessário: o LRCLIB libera CORS e o site chama a API direto do navegador.
+
+### Opção 2: Netlify
+
+1. Envie os arquivos para um repositório no GitHub.
+2. Entre em <https://app.netlify.com>, clique em **Add new project** (em contas antigas, **Add new site**) → **Import an existing project** e escolha o repositório.
+3. Não precisa de comando de build. A pasta de publicação é `.` (já configurado em `netlify.toml`).
+4. O proxy opcional `/api/lrclib` (`netlify/functions/lrclib.mjs`) e os headers de segurança são publicados junto.
+
+Também dá para arrastar a pasta para a área de deploy manual do Netlify. Nesse caso o site funciona igual, só que sem o proxy opcional.
+
+### Opção 3: Vercel
+
+1. Entre em <https://vercel.com/new> e importe o repositório.
+2. Em **Framework Preset**, deixe **Other**, sem comando de build.
+3. A função `api/lrclib.mjs` vira o proxy opcional em `/api/lrclib`, e os headers vêm do `vercel.json`.
+
+### Dica para o iPhone
+
+O Safari do iPhone não deixa um site ocupar a tela toda. Para tirar as barras do navegador, abra o site, toque em **Compartilhar → Adicionar à Tela de Início** e abra pelo ícone.
+
+A tela sempre acesa depende do navegador (no iPhone, iOS 16.4 ou mais novo). Quando ela está ligada, aparece a etiqueta **Tela acesa** no alto do modo palco. Faça um teste num ensaio: se a tela apagar, deixe o **Bloqueio Automático** em "Nunca" durante o show.
+
+## Como funciona
+
+| Arquivo | Para que serve |
+|---|---|
+| `index.html` | Telas de busca e de palco, e a janela de colar a letra |
+| `css/styles.css` | Visual: tema escuro com dourado, tema claro, tamanhos, celular, tablet e notebook |
+| `js/lrc.js` | **Leitor de LRC** (funções puras e testáveis): `parseLRC`, `parsePlain`, `findCurrentIndex`… |
+| `js/api.js` | Cliente do LRCLIB: header `Lrclib-Client`, status HTTP, `Retry-After`, plano B pelo proxy |
+| `js/search.js` | Busca com espera de 300 ms, estados de carregando, erro e "não encontrei" |
+| `js/stage.js` | Modo palco: cronômetro, linha atual, rolagem suave, rolagem livre |
+| `js/settings.js` | Preferências (tamanho, espaçamento, tema, fonte para dislexia), guardadas só no aparelho |
+| `js/repertoire.js` | **Meu repertório**: músicas salvas no aparelho, ordem do show, sincronia e modo de cada uma |
+| `js/install.js` | Botão **Instalar app** (Android) e passo a passo do iPad; some quando já está aberto pelo ícone |
+| `sw.js` | Service worker: guarda os arquivos do site no aparelho para abrir sem internet. Não guarda respostas do LRCLIB |
+| `js/app.js` | Liga tudo: atalhos, tela cheia, tela sempre acesa (Wake Lock), voltar do celular |
+| `proxy/lrclib-proxy.mjs` | Proxy mínimo e opcional (só `search` e `get`, sem guardar nada) |
+| `api/lrclib.mjs`, `netlify/functions/lrclib.mjs` | O proxy publicado na Vercel ou no Netlify |
+
+### O leitor de LRC (`js/lrc.js`)
+
+- Lê `[mm:ss]`, `[mm:ss.x]`, `[mm:ss.xx]` e `[mm:ss.xxx]`.
+- Ignora metadados (`[ar:]`, `[ti:]`, `[al:]`, `[by:]`, `[length:]`…) e aplica o `[offset:]`.
+- Aceita várias marcações na mesma linha: `[00:30.00][01:45.10]Refrão`.
+- Linha vazia com tempo vira pausa instrumental (♪). O site mostra "Começa em 12 s" e "Volta em 8 s".
+- Remove marcações por palavra (`<00:12.34>`) e devolve as linhas em ordem de tempo.
+
+### Sobre o CORS e o proxy
+
+O código do servidor do LRCLIB libera qualquer origem, aceita o header `Lrclib-Client` e expõe o `Retry-After` (veja `server/src/router.rs` no repositório do LRCLIB). Por isso o site chama a API direto do navegador. O proxy só entra em ação se essa chamada falhar por rede ou CORS (por exemplo, um bloqueio na rede da casa de show), e só existe no Netlify e na Vercel.
+
+## Testes
+
+```bash
+npm test                              # leitor de LRC, API, proxy, repertório e lista do sw.js (Node 18+)
+python3 tests/e2e/check_contrast.py   # contraste WCAG das cores
+pip install playwright && python -m playwright install chromium
+python3 tests/e2e/test_site.py        # teste completo no navegador
+```
+
+O teste no navegador também simula tablets (iPad Pro 11, iPad Mini e Galaxy Tab S4, em pé e deitados) e o modo avião. O LRCLIB é simulado com respostas no formato real (`tests/fixtures/lrclib.mjs`). Os ids, as durações, quais versões têm tempos e a estrutura das letras (marcações, pausas e estrofes) vieram da API de verdade. O texto foi trocado por palavras inventadas, porque o projeto não guarda letras. Para rodar também a checagem de acessibilidade, baixe o `axe.min.js` do pacote `axe-core` e passe o caminho: `python3 tests/e2e/test_site.py caminho/axe.min.js`.
+
+## Créditos e licenças
+
+- Letras: [LRCLIB](https://lrclib.net), buscadas em tempo real e com o crédito mostrado na tela.
+- Fonte: Atkinson Hyperlegible Next (Braille Institute), licença SIL OFL 1.1.
+- Fonte para dislexia: OpenDyslexic (Abbie Gonzalez), licença SIL OFL 1.1.
+- Código: licença MIT.

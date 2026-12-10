@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Letra Palco</title>
+  <meta name="description" content="Busque a música e leia a letra em tela cheia, animada e sincronizada, para cantar no palco sem se perder.">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Letra Palco">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://lrclib.net" crossorigin>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/boot.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- =========================== TELA 1: BUSCA =========================== -->
+  <main id="search-view" class="view search-view" aria-labelledby="app-title">
+    <header class="brand">
+      <h1 id="app-title">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <path d="M12 6v14.2A5 5 0 1 0 14 24V11.5l12-3.2V18a5 5 0 1 0 2 4V3L12 6Z" fill="currentColor"/>
+        </svg>
+        Letra Palco
+      </h1>
+      <p class="tagline">Digite a música ou o artista, escolha a versão e cante sem se perder.</p>
+    </header>
+
+    <!-- Instalar como app (ícone na tela inicial) -->
+    <section id="install-card" class="install-card" aria-labelledby="install-title" hidden>
+      <img src="icons/icon-192.png" alt="" class="install-icon" width="64" height="64">
+      <div class="install-text">
+        <h2 id="install-title">Instale o app neste aparelho</h2>
+        <p>Depois é só tocar no ícone <strong>Letra Palco</strong>: abre direto em tela cheia, sem barra do navegador e sem internet.</p>
+        <ol id="install-apple-steps" class="install-steps" hidden>
+          <li>Toque em <strong>Compartilhar</strong>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.6 16.7 7.3l-1.4 1.4L13 6.4V15h-2V6.4L8.7 8.7 7.3 7.3 12 2.6ZM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1Z" fill="currentColor"/></svg>
+            (no alto ou embaixo do Safari).</li>
+          <li>Escolha <strong>Adicionar à Tela de Início</strong> e toque em <strong>Adicionar</strong>.</li>
+        </ol>
+      </div>
+      <div class="install-actions">
+        <button type="button" id="btn-install" class="btn btn-primary" hidden>Instalar app</button>
+        <button type="button" id="install-dismiss" class="btn btn-ghost">Agora não</button>
+      </div>
+    </section>
+
+    <p id="net-banner" class="net-banner" role="status" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.3 3.7 3.7 2.3l18 18-1.4 1.4-4.2-4.2-3.4 4.2L0 8.9A18 18 0 0 1 6 5.4L2.3 3.7Zm6 6A13 13 0 0 0 3 9.1l9 11 2.3-2.9L8.3 9.7ZM12 4a18 18 0 0 1 12 4.9l-5.7 7-1.4-1.4L21 9.1A16 16 0 0 0 10 6.1L8.2 4.3C9.4 4.1 10.7 4 12 4Z" fill="currentColor"/></svg>
+      <span>Sem internet. A busca volta quando a conexão voltar; o seu repertório funciona normalmente.</span>
+    </p>
+
+    <form id="search-form" class="search" role="search" autocomplete="off">
+      <label for="search-input" class="search-label">Música ou artista</label>
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M10.5 3a7.5 7.5 0 0 1 5.96 12.06l4.24 4.24-1.42 1.42-4.24-4.24A7.5 7.5 0 1 1 10.5 3Zm0 2a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z" fill="currentColor"/>
+        </svg>
+        <input id="search-input" class="search-input" type="search" name="q"
+               inputmode="search" enterkeyhint="search" spellcheck="false" autocapitalize="off"
+               placeholder="Ex.: Evidências, Toquinho…"
+               aria-describedby="search-status" aria-controls="results">
+        <button type="button" id="search-clear" class="icon-btn search-clear" aria-label="Limpar a busca" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5Z" fill="currentColor"/></svg>
+        </button>
+      </div>
+    </form>
+
+    <div class="search-feedback">
+      <p id="search-status" class="status" role="status" aria-live="polite"></p>
+      <button type="button" id="search-retry" class="btn btn-secondary" hidden>Tentar de novo</button>
+    </div>
+
+    <ul id="results" class="results" aria-label="Resultados da busca"></ul>
+
+    <div class="manual-entry">
+      <button type="button" id="open-paste" class="btn btn-ghost">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 2h6a1 1 0 0 1 1 1v1h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2V3a1 1 0 0 1 1-1Zm1 2v2h4V4h-4ZM6 6v14h12V6h-2v2H8V6H6Zm3 5h6v2H9v-2Zm0 4h6v2H9v-2Z" fill="currentColor"/></svg>
+        Colar a letra manualmente
+      </button>
+    </div>
+
+    <!-- Repertório salvo neste aparelho -->
+    <section id="setlist" class="setlist" aria-labelledby="setlist-title">
+      <div class="setlist-head">
+        <h2 id="setlist-title">Meu repertório</h2>
+        <span id="setlist-count" class="setlist-count"></span>
+      </div>
+      <p id="setlist-empty" class="hint">Busque uma música e toque em <strong>Salvar</strong>. As músicas salvas ficam neste aparelho, na ordem do show, e abrem mesmo sem internet.</p>
+      <ol id="setlist-items" class="setlist-items"></ol>
+      <p id="offline-ready" class="offline-ready" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 16.2 4.8 11.5l-1.4 1.4 6.1 6.1L21 7.5l-1.4-1.4L9.5 16.2Z" fill="currentColor"/></svg>
+        Pronto para usar sem internet neste aparelho.
+      </p>
+    </section>
+
+    <footer class="site-footer">
+      <p>Letras: <a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>, buscadas na hora.</p>
+      <p>Só ficam guardadas as músicas que você salvar no repertório, e só neste aparelho. Sem cadastro e sem anúncios.</p>
+    </footer>
+  </main>
+
+  <!-- ===================== JANELA: COLAR A LETRA ===================== -->
+  <dialog id="paste-dialog" class="dialog" aria-labelledby="paste-heading" aria-describedby="paste-help">
+    <form id="paste-form" class="dialog-body" novalidate>
+      <h2 id="paste-heading">Colar a letra</h2>
+      <p id="paste-help" class="hint">Cole a letra comum ou no formato LRC, com tempos como [01:23.45]. Com tempos, a letra anda sozinha; sem tempos, ela rola na velocidade que você escolher. Para usar de novo (e sem internet), toque em Salvar no modo palco.</p>
+
+      <label for="paste-name">Nome da música <span class="optional">(opcional)</span></label>
+      <input id="paste-name" type="text" autocomplete="off">
+
+      <label for="paste-text">Letra</label>
+      <textarea id="paste-text" rows="10" spellcheck="false" aria-describedby="paste-error"></textarea>
+      <p id="paste-error" class="field-error" aria-live="assertive"></p>
+
+      <div class="dialog-actions">
+        <button type="button" id="paste-cancel" class="btn btn-secondary">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Abrir no modo palco</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- =========================== TELA 2: PALCO =========================== -->
+  <section id="stage-view" class="view stage" aria-labelledby="stage-title" hidden>
+    <header class="stage-top">
+      <button type="button" id="btn-back" class="ctrl" aria-label="Voltar para a busca">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.4 4.6 8 12l7.4 7.4-1.4 1.4L5.2 12 14 3.2l1.4 1.4Z" fill="currentColor"/></svg>
+        <span class="ctrl-label">Busca</span>
+      </button>
+
+      <div class="stage-info">
+        <h2 id="stage-title" class="stage-title"></h2>
+        <p id="stage-artist" class="stage-artist"></p>
+      </div>
+
+      <span id="wake-pill" class="pill" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm-1-5h2v3h-2V2Zm0 17h2v3h-2v-3ZM2 11h3v2H2v-2Zm17 0h3v2h-3v-2ZM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1Zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1ZM4.2 18.4l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4ZM16.3 6.3l2.1-2.1 1.4 1.4-2.1 2.1-1.4-1.4Z" fill="currentColor"/></svg>
+        <span>Tela acesa</span>
+      </span>
+
+      <div class="stage-tools" role="group" aria-label="Controles do palco">
+        <button type="button" id="btn-next-song" class="ctrl ctrl-next" hidden>
+          <span class="ctrl-label-always">Próxima</span><span class="sr-only" id="next-song-name"></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.6 19.4 16 12 8.6 4.6 10 3.2l8.8 8.8-8.8 8.8-1.4-1.4Z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="btn-save" class="ctrl" aria-label="Salvar no repertório">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h12a1 1 0 0 1 1 1v19l-7-4.4L5 22V3a1 1 0 0 1 1-1Zm1 2v14.4l5-3.1 5 3.1V4H7Z" fill="currentColor"/></svg>
+          <span class="ctrl-label save-label">Salvar</span>
+        </button>
+        <button type="button" id="btn-font-down" class="ctrl" aria-label="Diminuir a letra">
+          <span aria-hidden="true" class="glyph">A<small>−</small></span>
+        </button>
+        <button type="button" id="btn-font-up" class="ctrl" aria-label="Aumentar a letra">
+          <span aria-hidden="true" class="glyph">A<small>+</small></span>
+        </button>
+        <button type="button" id="btn-fullscreen" class="ctrl" aria-label="Tela cheia" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h6v2H6v4H4V4Zm10 0h6v6h-2V6h-4V4ZM4 14h2v4h4v2H4v-6Zm14 0h2v6h-6v-2h4v-4Z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" id="btn-settings" class="ctrl" aria-label="Ajustes" aria-expanded="false" aria-controls="settings-panel">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6h10.2a3 3 0 0 1 5.6 0H21v2h-2.2a3 3 0 0 1-5.6 0H3V6Zm13 2a1 1 0 1 0 0-2 1 1 0 0 0 0 2ZM3 16h2.2a3 3 0 0 1 5.6 0H21v2H10.8a3 3 0 0 1-5.6 0H3v-2Zm5 2a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" fill="currentColor"/></svg>
+          <span class="ctrl-label">Ajustes</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Painel de ajustes -->
+    <div id="settings-panel" class="settings" role="region" aria-label="Ajustes de leitura" hidden>
+      <div class="settings-grid">
+        <div class="setting">
+          <label for="font-size">Tamanho da letra</label>
+          <div class="stepper">
+            <button type="button" class="ctrl" data-step="font" data-dir="-1" aria-label="Diminuir a letra">−</button>
+            <input type="range" id="font-size" min="28" max="96" step="2" aria-describedby="font-size-value">
+            <button type="button" class="ctrl" data-step="font" data-dir="1" aria-label="Aumentar a letra">+</button>
+            <output id="font-size-value" for="font-size"></output>
+          </div>
+        </div>
+
+        <div class="setting">
+          <label for="line-spacing">Espaço entre as linhas</label>
+          <div class="stepper">
+            <button type="button" class="ctrl" data-step="spacing" data-dir="-1" aria-label="Menos espaço entre as linhas">−</button>
+            <input type="range" id="line-spacing" min="0.5" max="3" step="0.25" aria-describedby="line-spacing-value">
+            <button type="button" class="ctrl" data-step="spacing" data-dir="1" aria-label="Mais espaço entre as linhas">+</button>
+            <output id="line-spacing-value" for="line-spacing"></output>
+          </div>
+        </div>
+
+        <fieldset class="setting" id="mode-setting">
+          <legend>Como a letra anda</legend>
+          <div class="segmented">
+            <input type="radio" name="reading-mode" id="mode-synced" value="synced">
+            <label for="mode-synced">No tempo da gravação</label>
+            <input type="radio" name="reading-mode" id="mode-scroll" value="scroll">
+            <label for="mode-scroll">Rolagem livre</label>
+          </div>
+          <p class="hint" id="mode-hint">Use a rolagem livre se a banda tocar num andamento diferente da gravação.</p>
+        </fieldset>
+
+        <fieldset class="setting">
+          <legend>Alinhamento</legend>
+          <div class="segmented">
+            <input type="radio" name="align" id="align-start" value="start">
+            <label for="align-start">À esquerda</label>
+            <input type="radio" name="align" id="align-center" value="center">
+            <label for="align-center">Centralizado</label>
+          </div>
+        </fieldset>
+
+        <div class="setting switches">
+          <label class="switch"><input type="checkbox" role="switch" id="opt-dyslexic"><span>Fonte para dislexia (OpenDyslexic)</span></label>
+          <label class="switch"><input type="checkbox" role="switch" id="opt-light"><span>Tema claro</span></label>
+          <label class="switch"><input type="checkbox" role="switch" id="opt-reduce-motion"><span>Reduzir animações</span></label>
+          <label class="switch"><input type="checkbox" role="switch" id="opt-shortcuts"><span>Atalhos de teclado</span></label>
+        </div>
+
+        <div class="setting">
+          <h3 class="setting-title">Atalhos</h3>
+          <dl class="shortcuts">
+            <div><dt><kbd>Espaço</kbd></dt><dd>Iniciar / pausar</dd></div>
+            <div><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Linha anterior / próxima</dd></div>
+            <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Sincronia −0,5 s / +0,5 s</dd></div>
+            <div><dt><kbd>+</kbd> <kbd>−</kbd></dt><dd>Letra maior / menor</dd></div>
+            <div><dt><kbd>PgUp</kbd> <kbd>PgDn</kbd></dt><dd>Linha anterior / próxima (pedal Bluetooth)</dd></div>
+            <div><dt><kbd>N</kbd></dt><dd>Próxima música do repertório</dd></div>
+            <div><dt><kbd>F</kbd></dt><dd>Tela cheia</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>Fechar os ajustes</dd></div>
+          </dl>
+          <p id="wake-status" class="hint"></p>
+        </div>
+      </div>
+      <button type="button" id="settings-close" class="btn btn-secondary settings-close">Fechar ajustes</button>
+    </div>
+
+    <!-- Letra -->
+    <div id="lyrics-viewport" class="lyrics-viewport" tabindex="0" role="region" aria-label="Letra da música">
+      <ol id="lyrics" class="lyrics"></ol>
+    </div>
+
+    <button type="button" id="btn-follow" class="btn btn-primary follow" hidden>
+      Voltar à linha atual
+    </button>
+
+    <!-- Controles: letra sincronizada -->
+    <footer id="transport-synced" class="transport" aria-label="Controles da letra sincronizada">
+      <div class="transport-info">
+        <span id="clock" class="clock" role="timer" aria-label="Tempo da música">00:00</span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span>Sincronia <strong id="sync-offset">0,0 s</strong></span>
+        <span id="next-in" class="next-in" hidden></span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="credit" data-credit>Letras: LRCLIB</span>
+      </div>
+      <div class="transport-buttons">
+        <button type="button" id="btn-sync-minus" class="ctrl">−0,5 s<span class="sr-only"> (atrasar a letra)</span></button>
+        <button type="button" id="btn-restart" class="ctrl" aria-label="Reiniciar do começo">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 5h2v14H6V5Zm3.5 7L19 5v14l-9.5-7Z" fill="currentColor"/></svg>
+          <span class="ctrl-label">Reiniciar</span>
+        </button>
+        <button type="button" id="btn-play" class="ctrl ctrl-primary">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8L7 4Z" fill="currentColor"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h4v16H6V4Zm8 0h4v16h-4V4Z" fill="currentColor"/></svg>
+          <span class="play-label">Iniciar</span>
+        </button>
+        <button type="button" id="btn-sync-plus" class="ctrl">+0,5 s<span class="sr-only"> (adiantar a letra)</span></button>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="progress-bar" class="progress-bar"></div></div>
+    </footer>
+
+    <!-- Controles: letra sem tempos -->
+    <footer id="transport-scroll" class="transport" aria-label="Controles da rolagem" hidden>
+      <div class="transport-info">
+        <span>Velocidade <strong id="speed-value">16 linhas/min</strong></span>
+        <span class="sep" aria-hidden="true">·</span>
+        <span class="credit" data-credit>Letras: LRCLIB</span>
+      </div>
+      <div class="transport-buttons">
+        <button type="button" id="btn-top" class="ctrl" aria-label="Voltar ao começo da letra">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h14v2H5V4Zm7 3 7 7-1.4 1.4-4.6-4.6V20h-2v-9.2l-4.6 4.6L5 14l7-7Z" fill="currentColor"/></svg>
+          <span class="ctrl-label">Começo</span>
+        </button>
+        <button type="button" id="btn-slower" class="ctrl" aria-label="Rolar mais devagar">
+          <span aria-hidden="true">−</span><span class="ctrl-label">Devagar</span>
+        </button>
+        <button type="button" id="btn-scroll" class="ctrl ctrl-primary">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16l13-8L7 4Z" fill="currentColor"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 4h4v16H6V4Zm8 0h4v16h-4V4Z" fill="currentColor"/></svg>
+          <span class="play-label">Rolar</span>
+        </button>
+        <button type="button" id="btn-faster" class="ctrl" aria-label="Rolar mais rápido">
+          <span aria-hidden="true">+</span><span class="ctrl-label">Rápido</span>
+        </button>
+      </div>
+      <p class="transport-hint">Arraste a letra com o dedo para rolar à mão a qualquer momento.</p>
+    </footer>
+  </section>
+
+  <!-- Avisos rápidos (visíveis) e anúncios para leitores de tela -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
