@@ -9,7 +9,7 @@
  *
  * Ao publicar uma versão nova, troque VERSION para limpar a cópia antiga.
  */
-const VERSION = '2026-12-10f';
+const VERSION = '2026-12-10g';
 const CACHE = `letra-palco-${VERSION}`;
 
 const SHELL = [
@@ -20,14 +20,26 @@ const SHELL = [
   'js/boot.js',
   'js/app.js',
   'js/api.js',
+  'js/backup.js',
   'js/config.js',
+  'js/dom.js',
+  'js/estrada.js',
+  'js/financeiro.js',
+  'js/icons.js',
   'js/install.js',
   'js/lrc.js',
+  'js/lugares.js',
+  'js/mapa.js',
+  'js/phrases.js',
   'js/repertoire.js',
   'js/search.js',
   'js/settings.js',
   'js/stage.js',
+  'js/stats.js',
+  'js/store.js',
   'js/ui.js',
+  'data/brasil.json',
+  'data/municipios.json',
   'fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2',
   'fonts/cormorant-garamond-latin-600-italic.woff2',
   'fonts/opendyslexic-latin-400-normal.woff2',

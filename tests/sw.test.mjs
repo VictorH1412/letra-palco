@@ -26,6 +26,7 @@ test('nenhum arquivo do site ficou fora da lista (senão quebra sem internet)', 
     ...readdirSync(join(root, 'fonts')).filter((f) => f.endsWith('.woff2')).map((f) => `fonts/${f}`),
     ...readdirSync(join(root, 'icons')).map((f) => `icons/${f}`),
     ...readdirSync(join(root, 'brand')).map((f) => `brand/${f}`),
+    ...readdirSync(join(root, 'data')).filter((f) => f.endsWith('.json')).map((f) => `data/${f}`),
   ];
   for (const file of expected) assert.ok(shell.includes(file), `falta no sw.js: ${file}`);
 });

@@ -46,6 +46,16 @@ Para usar com outra artista, troque `ARTIST` em `js/config.js` e os arquivos de 
 
 Os atalhos podem ser desligados em **Ajustes**.
 
+## Minha estrada: shows, lugares e financeiro
+
+Na tela inicial, em **Minha estrada**:
+
+- **Shows:** registre cada show com a data, o lugar, o cachê e quanto foi pago a cada músico. A conta (cachê − músicos = lucro) aparece na hora. Os nomes dos músicos já usados aparecem como sugestão.
+- **Lugares:** nome, cidade e estado de cada lugar onde a Amanda cantou (a cidade é conferida na lista do IBGE), com um mapa que mostra um ponto em cada cidade.
+- **Financeiro:** quanto foi recebido, quanto foi pago aos músicos e o lucro (este mês, este ano ou tudo), com um gráfico simples do lucro por mês.
+
+Tudo fica só no aparelho (IndexedDB) e funciona sem internet, como o resto do app.
+
 ## Virar app: tocar no ícone e já abrir
 
 O Letra Palco já é um app instalável (PWA). Não precisa de loja nem de pagar nada:
@@ -195,4 +205,6 @@ O teste no navegador também simula tablets (iPad Pro 11, iPad Mini e Galaxy Tab
 - Fonte para dislexia: OpenDyslexic (Abbie Gonzalez), licença SIL OFL 1.1.
 - Fonte da saudação: Cormorant Garamond, licença SIL OFL 1.1.
 - Logo, monograma e foto: identidade visual da Amanda Lopes, usados com a autorização dela; não fazem parte da licença MIT do código.
+- Mapa: contorno dos estados do [Natural Earth](https://www.naturalearthdata.com) (domínio público), simplificado por `tools/build-geo.py`.
+- Cidades: lista de municípios do IBGE com coordenadas, do projeto [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros) (licença MIT, em `data/LICENSE-municipios.txt`).
 - Código: licença MIT.

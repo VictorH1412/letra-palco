@@ -12,6 +12,10 @@ import { createRepertoire, keyForLrclib, newPastedKey, STORAGE_KEY as REPERTOIRE
 import { formatOffset, formatStep } from './lrc.js';
 import { setupInstall } from './install.js';
 import { ARTIST } from './config.js';
+import { icon } from './icons.js';
+import { createStore, createBrowserAdapter } from './store.js';
+import { createEstrada } from './estrada.js';
+import { formatMoney } from './financeiro.js';
 
 /* ------------------------------- estado geral ------------------------------ */
 
@@ -21,7 +25,11 @@ applySettings(settings);
 const views = {
   search: $('#search-view'),
   stage: $('#stage-view'),
+  area: $('#area-view'),
 };
+
+// Ícones do HTML novo: <span data-icon="nome"> vira o desenho.
+for (const span of $$('[data-icon]')) span.replaceWith(icon(span.dataset.icon, span.className));
 
 let currentSong = null;
 let openController = null;
@@ -324,6 +332,7 @@ function showStage(song, { hash, push = true }) {
   currentSong = song;
   closeSettings({ returnFocus: false });
   views.search.hidden = true;
+  views.area.hidden = true;
   views.stage.hidden = false;
 
   // Faixa com o nome da música e quem canta (sempre visível no palco)
@@ -1229,11 +1238,80 @@ if (splash) {
 
 /* ----------------------------------- início ----------------------------------- */
 
+/* ---------------------- minha estrada: shows, lugares, financeiro ---------------------- */
+
+// Dados dos shows ficam no IndexedDB do aparelho; carregam em paralelo (o resto do app não espera).
+const estradaReady = (async () => {
+  let channel = null;
+  try {
+    channel = new BroadcastChannel('letra-palco-dados');
+  } catch {
+    /* navegador antigo: sem aviso entre abas */
+  }
+  const store = createStore({ adapter: await createBrowserAdapter(), channel });
+  await store.load();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') store.flush();
+  });
+  window.addEventListener('pagehide', () => store.flush());
+  const estrada = createEstrada({ store });
+  store.subscribe(() => updateEstradaCard(estrada));
+  return { store, estrada };
+})();
+
+const AREA_RE = /^#\/(shows|lugares|financeiro)$/;
+const isAreaHash = (hash = location.hash) => AREA_RE.test(hash);
+
+/** Números do cartão "Minha estrada" na tela inicial. */
+function updateEstradaCard(estrada) {
+  const s = estrada.homeSummary();
+  $('#estrada-shows').textContent = s.shows ? `${s.shows} ${s.shows === 1 ? 'registrado' : 'registrados'}` : 'Registrar';
+  $('#estrada-lugares').textContent = s.places ? `${s.places} ${s.places === 1 ? 'lugar' : 'lugares'} · ${s.cities} ${s.cities === 1 ? 'cidade' : 'cidades'}` : 'Cadastrar';
+  $('#estrada-financeiro').textContent = s.hasMoney ? `Lucro do mês: ${formatMoney(s.profitMonth)}` : 'Cachês e banda';
+}
+
+/** Mostra a área Shows / Lugares / Financeiro conforme o endereço. */
+async function routeArea({ focus = true } = {}) {
+  const on = isAreaHash() && views.stage.hidden;
+  if (!on) {
+    if (!views.area.hidden) {
+      views.area.hidden = true;
+      views.search.hidden = false;
+      document.title = `${ARTIST.name} · Letra Palco`;
+      $('#estrada-title').scrollIntoView?.({ block: 'center' });
+      $('#go-shows').focus({ preventScroll: true });
+    }
+    return;
+  }
+  const { estrada } = await estradaReady;
+  if (!isAreaHash() || !views.stage.hidden) return;
+  const wasHidden = views.area.hidden;
+  views.search.hidden = true;
+  views.area.hidden = false;
+  estrada.render(location.hash);
+  if (focus) {
+    window.scrollTo({ top: 0 });
+    const heading = $('#area-title');
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }
+  if (wasHidden) announce(`${document.title.split(' · ')[0]}.`);
+}
+estradaReady.then(({ estrada }) => updateEstradaCard(estrada)).catch(() => {
+  $('#estrada').hidden = true; // sem armazenamento no aparelho: esconde a área em vez de quebrar
+});
+
+/* ----------------------------------- início ----------------------------------- */
+
+// Link direto para uma música: .../#/musica/14962324
 // Link direto para uma música: .../#/musica/14962324
 async function openFromHash() {
   const m = /^#\/musica\/(\d+)$/.exec(location.hash);
   if (!m) {
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (isAreaHash()) routeArea({ focus: false });
+    else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     return;
   }
   history.replaceState(null, '', location.pathname + location.search);
@@ -1255,6 +1333,7 @@ openFromHash();
 
 // Se alguém trocar o endereço à mão (ou colar um link) com o site já aberto.
 window.addEventListener('hashchange', () => {
+  routeArea();
   const m = /^#\/musica\/(\d+)$/.exec(location.hash);
   if (!m) return;
   if (!views.stage.hidden && String(currentSong?.id) === m[1]) return; // já está aberta
@@ -1262,4 +1341,4 @@ window.addEventListener('hashchange', () => {
 });
 
 // Exposto só para os testes automáticos e para diagnóstico no console.
-window.__letraPalco = { stage, settings, api, repertoire };
+window.__letraPalco = { stage, settings, api, repertoire, estradaReady };

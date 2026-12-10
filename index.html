@@ -132,6 +132,16 @@
         </div>
         <ol id="setlist-items" class="setlist-items"></ol>
       </section>
+
+      <!-- Minha estrada: shows, lugares e financeiro -->
+      <section id="estrada" class="estrada" aria-labelledby="estrada-title">
+        <h2 id="estrada-title"><span class="title-star"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5c.5 5.6 4.9 10 10.5 10.5-5.6.5-10 4.9-10.5 10.5C11.5 16.9 7.1 12.5 1.5 12 7.1 11.5 11.5 7.1 12 1.5Z" fill="currentColor"/></svg></span>Minha estrada</h2>
+        <div class="estrada-links">
+          <a href="#/shows" class="estrada-link" id="go-shows"><span data-icon="mic"></span><span class="estrada-text"><span class="estrada-name">Shows</span><span class="estrada-sub" id="estrada-shows"></span></span></a>
+          <a href="#/lugares" class="estrada-link" id="go-lugares"><span data-icon="pin"></span><span class="estrada-text"><span class="estrada-name">Lugares</span><span class="estrada-sub" id="estrada-lugares"></span></span></a>
+          <a href="#/financeiro" class="estrada-link" id="go-financeiro"><span data-icon="chart"></span><span class="estrada-text"><span class="estrada-name">Financeiro</span><span class="estrada-sub" id="estrada-financeiro"></span></span></a>
+        </div>
+      </section>
     </div>
 
     <footer class="site-footer">
@@ -140,6 +150,32 @@
       <p>Letras: <a href="https://lrclib.net" target="_blank" rel="noopener">LRCLIB</a>, buscadas na hora · As músicas salvas ficam só neste aparelho · Sem cadastro e sem anúncios</p>
     </footer>
   </main>
+
+  <!-- ====================== MINHA ESTRADA: SHOWS, LUGARES, FINANCEIRO ====================== -->
+  <main id="area-view" class="view area-view area" aria-labelledby="area-title" hidden>
+    <header class="area-bar">
+      <a href="#/" class="btn btn-quiet btn-sm area-home" id="area-home"><span data-icon="prev"></span><span class="btn-label">Início</span></a>
+      <nav class="tabs" aria-label="Minha estrada">
+        <a href="#/shows" data-tab="shows"><span data-icon="mic"></span>Shows</a>
+        <a href="#/lugares" data-tab="lugares"><span data-icon="pin"></span>Lugares</a>
+        <a href="#/financeiro" data-tab="financeiro"><span data-icon="chart"></span>Financeiro</a>
+      </nav>
+    </header>
+    <div id="area-content" class="area-content"></div>
+  </main>
+
+  <dialog id="area-dialog" class="dialog" aria-labelledby="area-dialog-title"><div class="area-dialog-body"></div></dialog>
+  <dialog id="area-dialog-2" class="dialog" aria-labelledby="area-dialog-2-title"><div class="area-dialog-body"></div></dialog>
+  <dialog id="confirm-dialog" class="dialog dialog-sm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog" class="dialog-body">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-message" class="hint"></p>
+      <div class="dialog-actions">
+        <button type="submit" id="confirm-cancel" value="cancel" class="btn btn-secondary">Cancelar</button>
+        <button type="submit" id="confirm-ok" value="ok" class="btn btn-primary"><span class="btn-label">Confirmar</span></button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- ===================== JANELA: COLAR A LETRA ===================== -->
   <dialog id="paste-dialog" class="dialog" aria-labelledby="paste-heading" aria-describedby="paste-help">
