@@ -7,7 +7,7 @@ export const APP_NAME = 'Letra Palco';
 export const APP_VERSION = '1.0.0';
 
 /** Troque pelo endereço do seu site ou repositório depois de publicar. */
-export const APP_URL = 'https://victorh1412.github.io/letra-palco/';
+export const APP_URL = 'https://amandalopes-oficial.netlify.app/';
 
 /** Identificação enviada ao LRCLIB no header "Lrclib-Client" (pedido da própria API). */
 export const LRCLIB_CLIENT = `${APP_NAME} v${APP_VERSION} (${APP_URL})`;
