@@ -54,7 +54,17 @@ Na tela inicial, em **Minha estrada**:
 - **Lugares:** nome, cidade e estado de cada lugar onde a Amanda cantou (a cidade é conferida na lista do IBGE), com um mapa que mostra um ponto em cada cidade.
 - **Financeiro:** quanto foi recebido, quanto foi pago aos músicos e o lucro (este mês, este ano ou tudo), com um gráfico simples do lucro por mês.
 
-Tudo fica só no aparelho (IndexedDB) e funciona sem internet, como o resto do app.
+Tudo fica no aparelho (IndexedDB) e funciona sem internet, como o resto do app.
+
+## Cópia na nuvem (para não perder nada)
+
+Limpar o navegador apaga os dados do site. Para não perder nada, na tela inicial, em **Cópia na nuvem**:
+
+1. Toque em **Ligar cópia automática**. Aparece um **código de recuperação** (ex.: `K7QM-3XRA-9PZD-4HTW`): anote, mande para o seu WhatsApp ou tire um print.
+2. Pronto: sempre que algo mudar e tiver internet, o app guarda sozinho uma cópia (repertório com as letras, ajustes, shows, lugares e financeiro).
+3. Limpou o navegador ou trocou de tablet? Toque em **Recuperar com código**, digite o código e tudo volta.
+
+Como funciona: a cópia vai para a função `netlify/functions/nuvem.mjs` (Netlify Blobs, na conta da Netlify do site). Não tem login: o código é a chave, e no servidor fica guardado só o resumo (hash SHA-256) dele, nunca o código em si. Só funciona no endereço da Netlify (no GitHub Pages não há função).
 
 ## Virar app: tocar no ícone e já abrir
 

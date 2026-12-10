@@ -16,6 +16,8 @@ import { icon } from './icons.js';
 import { createStore, createBrowserAdapter } from './store.js';
 import { createEstrada } from './estrada.js';
 import { formatMoney } from './financeiro.js';
+import { createCloud } from './nuvem.js';
+import { setupCloudUI } from './nuvem-ui.js';
 
 /* ------------------------------- estado geral ------------------------------ */
 
@@ -1302,6 +1304,39 @@ async function routeArea({ focus = true } = {}) {
 estradaReady.then(({ estrada }) => updateEstradaCard(estrada)).catch(() => {
   $('#estrada').hidden = true; // sem armazenamento no aparelho: esconde a área em vez de quebrar
 });
+
+/* -------------------- cópia automática na nuvem (Netlify, sem login) -------------------- */
+
+estradaReady
+  .then(({ store }) => {
+    const SETTINGS_KEY = 'letra-palco:ajustes:v1';
+    const cloud = createCloud({
+      fetch: (...args) => fetch(...args),
+      storage: localStorage,
+      // Tudo o que a Amanda guarda: repertório (com letras e ajustes), preferências e Minha estrada.
+      collect: () => ({ repertoire: localStorage.getItem(REPERTOIRE_KEY), settings: localStorage.getItem(SETTINGS_KEY), estrada: store.snapshot() }),
+    });
+    setupCloudUI({
+      cloud,
+      onChange: (fn) => {
+        repertoire.subscribe(fn);
+        store.subscribe(fn);
+      },
+      // Recuperar: troca os dados deste aparelho pelos da cópia (o app abre de novo em seguida).
+      apply: async (backup) => {
+        const put = (key, value) => (typeof value === 'string' ? localStorage.setItem(key, value) : localStorage.removeItem(key));
+        put(REPERTOIRE_KEY, backup.repertoire);
+        put(SETTINGS_KEY, backup.settings);
+        if (backup.estrada) {
+          store.replaceAll(backup.estrada);
+          await store.flush();
+        }
+      },
+    });
+  })
+  .catch(() => {
+    $('#nuvem').hidden = true;
+  });
 
 /* ----------------------------------- início ----------------------------------- */
 

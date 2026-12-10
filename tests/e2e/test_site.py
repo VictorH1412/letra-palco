@@ -1124,6 +1124,98 @@ def main():
       check("sem erros no console", not page.errors, "; ".join(page.errors))
       page.context.close()
 
+      print("\n17) Cópia automática na nuvem (com código de recuperação)")
+      cloud_db = {}
+      cloud_log = []
+      def cloud_route(route, request):
+          code = "".join(ch for ch in (request.headers.get("x-codigo") or "").upper() if ch.isalnum())
+          cloud_log.append((request.method, code))
+          if len(code) != 16:
+              return route.fulfill(status=400, content_type="application/json", body='{"error":"codigo-invalido"}')
+          if request.method == "PUT":
+              cloud_db[code] = request.post_data
+              return route.fulfill(status=200, content_type="application/json", body='{"ok":true,"savedAt":"2026-12-10T18:30:00.000Z"}')
+          if code not in cloud_db:
+              return route.fulfill(status=404, content_type="application/json", body='{"error":"nao-encontrado"}')
+          return route.fulfill(status=200, content_type="application/json", body=cloud_db[code])
+
+      page = new_page(browser)
+      page.context.route("**/api/nuvem", cloud_route)
+      page.wait_for_selector("#nuvem-status:not(:empty)")
+      check("cópia na nuvem começa desligada e avisa do risco", "Desligada" in page.inner_text("#nuvem-status") and page.is_visible("#nuvem-ligar"))
+      # Uma música no repertório e um lugar em Minha estrada
+      search(page, "evidencias")
+      page.locator(".result-save").first.click()
+      page.wait_for_selector("#setlist-items .set-item")
+      page.goto(BASE + "#/lugares")
+      page.wait_for_selector("#place-new")
+      page.click("#place-new")
+      page.fill("#pl-name", "Bar do Zé")
+      page.select_option("#pl-uf", "SP")
+      page.fill("#pl-city", "Ourinhos")
+      page.click("#area-dialog button[type=submit]")
+      page.wait_for_timeout(200)
+      page.click("#area-home")
+      page.wait_for_selector("#search-view:not([hidden])")
+
+      page.click("#nuvem-ligar")
+      page.wait_for_selector("#nuvem-dialog[open]")
+      code = page.inner_text("#nuvem-code-text")
+      check("ao ligar, mostra o código de recuperação (16 caracteres)", re.fullmatch(r"[2-9A-HJKMNP-Z]{4}(-[2-9A-HJKMNP-Z]{4}){3}", code) is not None, code)
+      run_axe(page, "janela do código")
+      page.click("#nuvem-dialog .btn-primary")
+      page.wait_for_timeout(500)
+      norm = code.replace("-", "")
+      check("faz a primeira cópia na hora", norm in cloud_db and "Ligada" in page.inner_text("#nuvem-status") and "tudo salvo" in page.inner_text("#nuvem-status"))
+      saved = json.loads(cloud_db[norm])
+      check("a cópia leva repertório (com a letra), preferências e lugares",
+            "Evidências" in saved["repertoire"] and "syncedLyrics" in saved["repertoire"] and any(p["name"] == "Bar do Zé" for p in saved["estrada"]["places"].values()))
+      puts_before = sum(1 for m, _ in cloud_log if m == "PUT")
+      page.goto(BASE + "#/lugares")
+      page.wait_for_selector("#place-new")
+      page.click("#place-new")
+      page.fill("#pl-name", "Clube")
+      page.select_option("#pl-uf", "PR")
+      page.fill("#pl-city", "Jacarezinho")
+      page.click("#area-dialog button[type=submit]")
+      page.wait_for_timeout(5000)
+      check("mudou alguma coisa: salva sozinho (em poucos segundos)", sum(1 for m, _ in cloud_log if m == "PUT") == puts_before + 1
+            and len(json.loads(cloud_db[norm])["estrada"]["places"]) == 2)
+
+      # Limpa o navegador (como se a Amanda apagasse os dados do site)
+      page.evaluate("""() => new Promise((res) => { localStorage.clear(); const r = indexedDB.deleteDatabase('letra-palco'); r.onsuccess = r.onerror = r.onblocked = () => res(); })""")
+      page.goto(BASE)
+      page.reload()
+      page.wait_for_selector("#nuvem-status:not(:empty)")
+      check("depois de limpar o navegador: tudo some (e a nuvem aparece desligada)", "Desligada" in page.inner_text("#nuvem-status") and page.locator("#setlist-items .set-item").count() == 0)
+      page.click("#nuvem-recuperar")
+      page.wait_for_selector("#nuvem-code-input")
+      page.fill("#nuvem-code-input", "2222-2222-2222-2222")
+      page.click("#nuvem-buscar")
+      page.wait_for_timeout(400)
+      check("código errado: avisa e não mexe em nada", "Não encontrei" in page.inner_text("#nuvem-restore-msg"))
+      page.fill("#nuvem-code-input", code.lower().replace("-", " "))
+      page.click("#nuvem-buscar")
+      page.wait_for_selector("#confirm-dialog[open]")
+      msg = page.inner_text("#confirm-message")
+      check("mostra o que tem na cópia antes de recuperar", "1 música salva" in msg and "2 lugares" in msg, msg)
+      page.click("#confirm-ok")
+      page.wait_for_timeout(1500)
+      page.wait_for_selector("#setlist-items .set-item")
+      check("recuperou o repertório (com a letra)", page.locator("#setlist-items .set-item").count() == 1)
+      check("recuperou os lugares", page.inner_text("#estrada-lugares").startswith("2 lugares"))
+      check("continua salvando com o mesmo código", page.inner_text("#nuvem-status").startswith("Ligada"))
+      page.click("#nuvem-codigo")
+      check("'Ver código' mostra o mesmo código", page.inner_text("#nuvem-code-text") == code)
+      page.click("#nuvem-dialog .btn-primary")
+      page.context.set_offline(True)
+      page.wait_for_timeout(200)
+      check("sem internet: avisa que a cópia sai quando a conexão voltar", "sem internet" in page.inner_text("#nuvem-status"))
+      page.context.set_offline(False)
+      errs = [e for e in page.errors if "status of 404" not in e]  # o 404 do código errado é a resposta esperada
+      check("sem erros no console (fora o 404 esperado do código errado)", not errs, "; ".join(errs))
+      page.context.close()
+
       browser.close()
 
 

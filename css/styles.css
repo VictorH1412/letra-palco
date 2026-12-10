@@ -1555,3 +1555,16 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 @media (max-width: 380px) {
   .area .tabs a svg { display: none; }
 }
+
+/* ============================== CÓPIA NA NUVEM ============================== */
+.nuvem { display: grid; gap: 10px; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--card); }
+.nuvem h2 { font-size: 1.3rem; font-weight: 800; }
+.nuvem-status { color: var(--text-muted); }
+.nuvem-status[data-state="saved"], .nuvem-status[data-state="idle"] { color: var(--text); }
+.nuvem-status[data-state="off"] { color: var(--text); }
+.nuvem-status[data-state="error"] { color: var(--danger); }
+.nuvem-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.nuvem-code-box { display: grid; gap: 10px; justify-items: start; padding: 14px; border-radius: 14px; border: 2px dashed var(--accent-bg); }
+.nuvem-code { font-size: clamp(1.05rem, 5.4vw, 2rem); font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
+.nuvem-form { display: grid; gap: 8px; }
+.nuvem-form input { width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.2rem; letter-spacing: 0.06em; text-transform: uppercase; }
