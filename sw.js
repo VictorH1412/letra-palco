@@ -9,7 +9,7 @@
  *
  * Ao publicar uma versão nova, troque VERSION para limpar a cópia antiga.
  */
-const VERSION = '2026-12-10b';
+const VERSION = '2026-12-10c';
 const CACHE = `letra-palco-${VERSION}`;
 
 const SHELL = [

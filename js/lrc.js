@@ -23,6 +23,38 @@ const META_TAG_INNER = /^\s*([a-zA-Z#][a-zA-Z#]{0,15})\s*:(.*)$/;
 
 /** Marcações por palavra do "LRC aprimorado": <00:12.34> no meio do texto. */
 const WORD_TIME_TAG = /<\d{1,3}:\d{1,2}(?:[.,:]\d{1,3})?>/g;
+const WORD_TIME_SPLIT = /(<\d{1,3}:\d{1,2}(?:[.,:]\d{1,3})?>)/;
+
+/**
+ * Lê as marcações por palavra de um trecho ("<00:12.00>Olá <00:12.50>mundo").
+ * Devolve o tempo de cada palavra RELATIVO ao início da linha, ou null se não houver marcações.
+ * Marcações no meio de uma palavra (por sílaba: "Ca<00:12.3>sa") não quebram a palavra.
+ */
+function parseWordTimes(rest, lineTime) {
+  if (!rest.includes('<')) return null;
+  const parts = rest.split(WORD_TIME_SPLIT);
+  if (parts.length < 2) return null;
+  const words = [];
+  let current = lineTime;
+  let glue = false; // o pedaço anterior terminou no meio de uma palavra?
+  for (const part of parts) {
+    const tag = /^<(.+)>$/.exec(part);
+    if (tag) {
+      const t = parseTimeTag(tag[1]);
+      if (t !== null) current = t;
+      continue;
+    }
+    if (part === '') continue;
+    const startsWithSpace = /^\s/.test(part);
+    const chunks = part.split(/\s+/).filter(Boolean);
+    chunks.forEach((text, k) => {
+      if (k === 0 && glue && !startsWithSpace && words.length) words[words.length - 1].text += text;
+      else words.push({ text, rel: current - lineTime });
+    });
+    glue = !/\s$/.test(part);
+  }
+  return words.length ? words : null;
+}
 
 /**
  * Converte o conteúdo de uma marcação de tempo ("01:02.50") em segundos.
@@ -92,13 +124,22 @@ export function parseLRC(text) {
     if (sawMeta) continue; // segurança: não mistura metadado e letra
 
     const lineText = rest.replace(WORD_TIME_TAG, '').replace(/\s+/g, ' ').trim();
-    for (const time of times) lines.push({ time, text: lineText });
+    const wordTimes = parseWordTimes(rest, times[0]);
+    for (const time of times) {
+      const line = { time, text: lineText };
+      // LRC aprimorado: guarda o tempo de cada palavra (repetições do refrão usam o mesmo ritmo).
+      if (wordTimes) line.words = wordTimes.map((w) => ({ text: w.text, time: time + w.rel }));
+      lines.push(line);
+    }
   }
 
   // [offset:+500] → a letra aparece 0,5 s antes. Nunca deixa tempo negativo.
   const offsetMs = Number.parseInt(meta.offset ?? '', 10);
   if (Number.isFinite(offsetMs) && offsetMs !== 0) {
-    for (const line of lines) line.time = Math.max(0, line.time - offsetMs / 1000);
+    for (const line of lines) {
+      line.time = Math.max(0, line.time - offsetMs / 1000);
+      if (line.words) for (const w of line.words) w.time = Math.max(0, w.time - offsetMs / 1000);
+    }
   }
 
   lines.sort((a, b) => a.time - b.time); // sort é estável: empates mantêm a ordem do arquivo
@@ -171,6 +212,48 @@ export function findCurrentIndex(lines, t) {
 }
 
 /**
+ * Tempo de início de cada palavra da linha i (para a animação "palavra por palavra").
+ *
+ * - Se o LRC tiver marcações por palavra (LRC aprimorado), usa os tempos reais.
+ * - Se não tiver (o mais comum no LRCLIB), estima: as palavras são distribuídas em
+ *   90% do tempo até a próxima linha, no máximo 0,6 s por palavra (assim, antes de
+ *   um solo longo, a última palavra não fica esperando), e palavras maiores ganham
+ *   um pouco mais de tempo.
+ *
+ * @param {{time:number, text:string, words?:{text:string,time:number}[]}[]} lines linhas ordenadas
+ * @param {number} i índice da linha
+ * @returns {{text:string, time:number}[]}
+ */
+export function wordTimings(lines, i, { tail = 4, perWord = 0.6, fill = 0.9 } = {}) {
+  const line = lines[i];
+  if (!line || !line.text) return [];
+  if (line.words?.length) return line.words;
+  const words = line.text.split(' ').filter(Boolean);
+  const next = i + 1 < lines.length ? lines[i + 1].time : line.time + tail;
+  const interval = Math.max(0.2, next - line.time);
+  const duration = Math.min(interval * fill, perWord * words.length);
+  const weights = words.map((w) => w.length + 2);
+  const total = weights.reduce((a, b) => a + b, 0);
+  let acc = 0;
+  return words.map((text, k) => {
+    const time = line.time + (duration * acc) / total;
+    acc += weights[k];
+    return { text, time };
+  });
+}
+
+/**
+ * Quantas palavras já foram alcançadas no tempo t (0 = nenhuma).
+ * @param {{time:number}[]} words
+ * @param {number} t
+ */
+export function wordsReached(words, t) {
+  let n = 0;
+  while (n < words.length && words[n].time <= t) n++;
+  return n;
+}
+
+/**
  * Formata segundos como "mm:ss" (ou "h:mm:ss" se passar de uma hora).
  * @param {number} seconds
  */
@@ -189,8 +272,20 @@ export function formatTime(seconds) {
  * @param {number} seconds
  */
 export function formatOffset(seconds) {
-  const rounded = Math.round(seconds * 10) / 10;
+  const rounded = Math.round(seconds * 100) / 100;
   if (rounded === 0) return '0,0 s';
   const sign = rounded > 0 ? '+' : '−';
-  return `${sign}${Math.abs(rounded).toFixed(1).replace('.', ',')} s`;
+  const abs = Math.abs(rounded);
+  // 1 casa quando basta (0,5 / 1,0), 2 casas para passos como 0,25
+  const digits = Math.abs(abs * 10 - Math.round(abs * 10)) < 1e-9 ? 1 : 2;
+  return `${sign}${abs.toFixed(digits).replace('.', ',')} s`;
+}
+
+/**
+ * Formata um passo de ajuste: 0.1 → "0,1 s", 0.25 → "0,25 s", 2 → "2 s".
+ * @param {number} seconds
+ */
+export function formatStep(seconds) {
+  const text = Number.isInteger(seconds) ? String(seconds) : String(seconds).replace('.', ',');
+  return `${text} s`;
 }

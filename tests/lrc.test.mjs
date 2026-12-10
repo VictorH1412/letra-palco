@@ -10,6 +10,9 @@ import {
   findCurrentIndex,
   formatTime,
   formatOffset,
+  formatStep,
+  wordTimings,
+  wordsReached,
 } from '../js/lrc.js';
 import { EVIDENCIAS_LRC, AQUARELA_LRC, TREM_PLAIN } from './fixtures/lrclib.mjs';
 
@@ -168,5 +171,65 @@ test('formatTime e formatOffset', () => {
   assert.equal(formatTime(-3), '00:00');
   assert.equal(formatOffset(0.5), '+0,5 s');
   assert.equal(formatOffset(-1), '−1,0 s');
-  assert.equal(formatOffset(0.04), '0,0 s');
+  assert.equal(formatOffset(0.004), '0,0 s');
+  assert.equal(formatOffset(0.25), '+0,25 s');
+  assert.equal(formatOffset(-0.1), '−0,1 s');
+  assert.equal(formatOffset(5), '+5,0 s');
+  assert.equal(formatOffset(1.35), '+1,35 s');
+});
+
+test('formatStep mostra os passos de ajuste', () => {
+  assert.deepEqual([0.1, 0.25, 0.5, 1, 2, 5].map(formatStep), ['0,1 s', '0,25 s', '0,5 s', '1 s', '2 s', '5 s']);
+});
+
+test('LRC aprimorado: guarda o tempo real de cada palavra', () => {
+  const r = parseLRC('[00:10.00]<00:10.00>Olá <00:10.50>mundo <00:11.20>bonito\n[00:20.00]Fim');
+  assert.equal(r.lines[0].text, 'Olá mundo bonito');
+  assert.deepEqual(r.lines[0].words.map((w) => [w.text, w.time]), [['Olá', 10], ['mundo', 10.5], ['bonito', 11.2]]);
+  assert.equal(r.lines[1].words, undefined, 'linha sem marcação não ganha words');
+});
+
+test('LRC aprimorado: marcação por sílaba não quebra a palavra; refrão repetido mantém o ritmo', () => {
+  const r = parseLRC('[00:10.00][01:00.00]<00:10.00>Ca<00:10.30>sa <00:10.80>nova');
+  assert.deepEqual(r.lines[0].words.map((w) => w.text), ['Casa', 'nova']);
+  assert.deepEqual(r.lines[1].words.map((w) => w.time), [60, 60.8]);
+});
+
+test('LRC aprimorado: [offset:] também vale para as palavras', () => {
+  const r = parseLRC('[offset:+1000]\n[00:10.00]<00:10.00>A <00:11.00>B');
+  assert.deepEqual(r.lines[0].words.map((w) => w.time), [9, 10]);
+});
+
+test('wordTimings estima palavra por palavra quando o LRC só tem tempo por linha', () => {
+  const lines = [{ time: 10, text: 'eu vou cantar' }, { time: 15, text: 'agora' }];
+  const w = wordTimings(lines, 0);
+  assert.deepEqual(w.map((x) => x.text), ['eu', 'vou', 'cantar']);
+  assert.equal(w[0].time, 10, 'a primeira palavra começa junto com a linha');
+  assert.ok(w[1].time > w[0].time && w[2].time > w[1].time, 'em ordem');
+  assert.ok(w[2].time < 10 + 1.8, 'no máximo 0,6 s por palavra');
+});
+
+test('wordTimings: antes de um solo longo, a última palavra não espera o solo inteiro', () => {
+  const lines = [{ time: 10, text: 'um dois' }, { time: 60, text: 'volta' }];
+  const w = wordTimings(lines, 0);
+  assert.ok(w[1].time - 10 < 1.2, `última palavra em ${w[1].time}`);
+});
+
+test('wordTimings: linha curta cabe no tempo até a próxima', () => {
+  const lines = [{ time: 10, text: 'a b c d e f g h' }, { time: 11, text: 'x' }];
+  const w = wordTimings(lines, 0);
+  assert.ok(w.at(-1).time < 11, 'termina antes da próxima linha');
+});
+
+test('wordTimings usa os tempos reais do LRC aprimorado e ignora pausas', () => {
+  const r = parseLRC('[00:10.00]<00:10.00>Olá <00:12.00>mundo\n[00:15.00]\n[00:20.00]x');
+  assert.deepEqual(wordTimings(r.lines, 0).map((w) => w.time), [10, 12]);
+  assert.deepEqual(wordTimings(r.lines, 1), []);
+});
+
+test('wordsReached conta as palavras já alcançadas', () => {
+  const words = [{ time: 1 }, { time: 2 }, { time: 3 }];
+  assert.equal(wordsReached(words, 0.5), 0);
+  assert.equal(wordsReached(words, 2), 2);
+  assert.equal(wordsReached(words, 9), 3);
 });

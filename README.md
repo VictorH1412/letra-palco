@@ -13,9 +13,11 @@ Site para a cantora ler a letra durante o show sem se perder. Ela digita o nome 
 1. Digite a música ou o artista. Os resultados aparecem enquanto você digita.
 2. Escolha uma versão. As que têm o selo **sincronizada** andam sozinhas no tempo da gravação e aparecem primeiro.
 3. No modo palco, aperte **Iniciar** quando a música começar.
-4. Se a letra adiantar ou atrasar, use **−0,5 s** / **+0,5 s**. Também dá para **tocar numa linha** para pular até ela.
-5. Se a banda tocar num andamento diferente da gravação, abra **Ajustes → Rolagem livre**. A letra passa a subir numa velocidade que você controla.
-6. Não achou a música? Use **Colar a letra manualmente**. Funciona com texto comum ou com LRC (com tempos).
+4. Se a letra adiantar ou atrasar, use os botões **−** / **+** da sincronia. O passo do ajuste é escolhido no seletor do meio: **0,1 s, 0,25 s, 0,5 s, 1 s, 2 s ou 5 s**. Também dá para **tocar numa linha** para pular até ela.
+5. Em **Ajustes → Animação da letra**, escolha **Linha por linha** ou **Palavra por palavra** (as palavras da linha atual acendem no ritmo da música; tecla **L**). Quando o LRC tem tempo por palavra, ele é usado; quando não tem (o mais comum), o site distribui as palavras no tempo da linha.
+6. Se a banda tocar num andamento diferente da gravação, abra **Ajustes → Rolagem livre**. A letra passa a subir numa velocidade que você controla.
+7. Não achou a música? Use **Colar a letra manualmente**. Funciona com texto comum ou com LRC (com tempos).
+8. Música do repertório: no alto do palco aparecem **‹ Anterior · 2/8 · Próxima ›**. Na primeira, "Anterior" fica desativada; na última, "Próxima" fica desativada.
 
 ### Atalhos de teclado (no modo palco)
 
@@ -23,8 +25,9 @@ Site para a cantora ler a letra durante o show sem se perder. Ela digita o nome 
 |---|---|
 | Espaço | Iniciar / pausar |
 | ↑ / ↓ ou Page Up / Page Down | Linha anterior / próxima (pedal Bluetooth) |
-| N | Próxima música do repertório |
-| ← / → | Sincronia −0,5 s / +0,5 s (na rolagem livre: velocidade) |
+| N / A | Próxima / anterior música do repertório |
+| L | Linha por linha / palavra por palavra |
+| ← / → | Atrasar / adiantar a letra no passo escolhido (na rolagem livre: velocidade) |
 | + / − | Letra maior / menor (28 a 96 px) |
 | F | Tela cheia |
 | Esc | Fechar os ajustes |
@@ -57,10 +60,10 @@ O site precisa estar publicado (veja **Publicar de graça**, abaixo), porque o m
    - **iPad (Safari):** botão Compartilhar → **Adicionar à Tela de Início**.
    - **Tablet Android (Chrome):** menu ⋮ → **Instalar app** (ou **Adicionar à tela inicial**).
 3. **Dentro do app aberto pelo ícone**, busque cada música do show e toque em **Salvar**. Letra colada também pode ser salva: abra no modo palco e toque em **Salvar**.
-4. Arrume a ordem do show com as setas ↑ ↓ da lista **Meu repertório**.
+4. Arrume a ordem do show em **Meu repertório → Editar** (setas ↑ ↓ e Remover). Toque em **Concluir** para esconder esses botões.
 5. Quando aparecer **"Pronto para usar sem internet neste aparelho"**, ponha o tablet em **modo avião** e confira se as músicas abrem.
 
-No show, toque na primeira música do repertório e, ao terminar, em **Próxima** (ou tecla **N**).
+No show, toque em **Começar o show** (abre a 1ª música) e, ao terminar cada uma, em **Próxima** (ou tecla **N**). Para voltar, **Anterior** (ou tecla **A**).
 
 **Importante:**
 

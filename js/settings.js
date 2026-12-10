@@ -5,6 +5,9 @@
 
 const STORAGE_KEY = 'letra-palco:ajustes:v1';
 
+/** Passos possíveis para adiantar/atrasar a sincronia (segundos). */
+export const SYNC_STEPS = Object.freeze([0.1, 0.25, 0.5, 1, 2, 5]);
+
 export const LIMITS = Object.freeze({
   fontSize: { min: 28, max: 96, step: 2, buttonStep: 4 },
   spacing: { min: 0.5, max: 3, step: 0.25 },
@@ -23,6 +26,8 @@ function defaults() {
     reduceMotion: null, // null = segue a preferência do sistema
     shortcuts: true,
     speed: 16, // linhas por minuto na rolagem livre
+    animation: 'line', // 'line' = linha por linha | 'word' = palavra por palavra
+    syncStep: 0.5, // passo do ajuste de sincronia (segundos)
   };
 }
 
@@ -52,6 +57,8 @@ export function loadSettings() {
   s.dyslexicFont = Boolean(s.dyslexicFont);
   s.shortcuts = s.shortcuts !== false;
   s.reduceMotion = typeof s.reduceMotion === 'boolean' ? s.reduceMotion : null;
+  s.animation = s.animation === 'word' ? 'word' : 'line';
+  s.syncStep = SYNC_STEPS.includes(Number(s.syncStep)) ? Number(s.syncStep) : base.syncStep;
   return s;
 }
 

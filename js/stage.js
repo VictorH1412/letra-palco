@@ -10,18 +10,18 @@
  * A linha atual fica numa "linha-guia" a 38% da altura da tela, para sobrar
  * espaço para enxergar as próximas.
  */
-import { findCurrentIndex, formatTime, formatOffset } from './lrc.js';
+import { findCurrentIndex, formatTime, formatOffset, wordTimings, wordsReached } from './lrc.js';
 
 const ANCHOR = 0.38; // posição da linha atual (fração da altura da área da letra)
 const TWEEN_MS = 480; // duração da rolagem suave
 const FOLLOW_RESUME_MS = 4000; // depois de rolar à mão, volta a seguir a letra sozinho
-const MAX_OFFSET = 30; // limite do ajuste de sincronia (segundos)
+const MAX_OFFSET = 60; // limite do ajuste de sincronia (segundos)
 
 const easeOutCubic = (p) => 1 - (1 - p) ** 3;
 
 /**
  * @param {object} el elementos da página
- * @param {object} hooks { announce(msg), reducedMotion(): boolean, onStart(), getSpeed(), setSpeed(n) }
+ * @param {object} hooks { announce(msg), reducedMotion(): boolean, wordMode(): boolean, onStart(), getSpeed(), setSpeed(n) }
  */
 export function createStage(el, hooks) {
   const s = {
@@ -31,6 +31,10 @@ export function createStage(el, hooks) {
     lines: [], // linhas sincronizadas [{time,text}]
     items: [], // o que está desenhado na tela
     lineEls: [],
+    words: [], // tempos de cada palavra, por linha (modo sincronizado)
+    wordEls: [], // <span> de cada palavra, por linha
+    wordLine: -1, // linha com palavras acesas agora
+    wordCount: -1, // quantas palavras estão acesas nela
     tops: [], // posição (px) do topo de cada linha, para a rolagem livre
     current: -2,
     // cronômetro
@@ -70,6 +74,11 @@ export function createStage(el, hooks) {
     list.textContent = '';
     const synced = s.mode === 'synced';
     list.classList.toggle('is-plain', !synced);
+    list.classList.toggle('word-mode', synced && hooks.wordMode());
+    s.words = synced ? s.lines.map((_, i) => wordTimings(s.lines, i)) : [];
+    s.wordEls = [];
+    s.wordLine = -1;
+    s.wordCount = -1;
 
     s.items = synced
       ? s.lines.map((l) => ({ text: l.text, stanzaStart: false, isBreak: l.text === '' }))
@@ -90,6 +99,17 @@ export function createStage(el, hooks) {
         label.className = 'sr-only';
         label.textContent = 'Pausa instrumental';
         li.append(note, label);
+      } else if (synced) {
+        // Cada palavra num <span>, para a animação "palavra por palavra".
+        const spans = s.words[i].map((w, k) => {
+          const span = document.createElement('span');
+          span.className = 'w';
+          span.textContent = w.text;
+          if (k > 0) li.append(' ');
+          li.append(span);
+          return span;
+        });
+        s.wordEls[i] = spans;
       } else {
         li.textContent = item.text;
       }
@@ -98,6 +118,33 @@ export function createStage(el, hooks) {
     });
     list.append(frag);
     s.current = -2;
+  }
+
+  /* ------------------------- palavra por palavra ------------------------- */
+
+  function clearWords() {
+    for (const span of s.wordEls[s.wordLine] ?? []) span.classList.remove('is-sung');
+    s.wordLine = -1;
+    s.wordCount = -1;
+  }
+
+  /** Acende as palavras da linha atual que já foram cantadas no tempo t. */
+  function updateWords(idx, t) {
+    if (s.mode !== 'synced' || !hooks.wordMode()) {
+      if (s.wordLine !== -1) clearWords();
+      return;
+    }
+    if (idx !== s.wordLine) {
+      clearWords();
+      s.wordLine = idx;
+      s.wordCount = 0;
+    }
+    const spans = s.wordEls[idx];
+    if (idx < 0 || !spans?.length) return;
+    const n = wordsReached(s.words[idx], t);
+    if (n === s.wordCount) return;
+    for (let k = 0; k < spans.length; k++) spans[k].classList.toggle('is-sung', k < n);
+    s.wordCount = n;
   }
 
   /** Marca a linha atual, as anteriores e as próximas. */
@@ -228,6 +275,7 @@ export function createStage(el, hooks) {
     const t = lyricTime();
     const idx = findCurrentIndex(s.lines, t);
     if (setCurrent(idx) && following()) scrollToY(targetForLine(Math.max(0, idx)));
+    updateWords(idx, t);
     updateSyncedUi(t, idx);
   }
 
@@ -375,6 +423,7 @@ export function createStage(el, hooks) {
       seekLyricTime(s.lines[index].time + 0.001);
       setCurrent(index);
       resumeFollow();
+      updateWords(index, lyricTime());
       updateSyncedUi(lyricTime(), index);
     } else {
       scrollToY(targetForLine(index));
@@ -465,6 +514,7 @@ export function createStage(el, hooks) {
         s.started = false;
         s.base = 0;
         setCurrent(-1);
+        clearWords();
         resumeFollow();
         updateSyncedUi(lyricTime(), -1);
         updatePlayButton();
@@ -479,7 +529,7 @@ export function createStage(el, hooks) {
     /** Ajuste fino: +0,5 s adianta a letra, −0,5 s atrasa. */
     nudge(delta) {
       if (s.mode !== 'synced') return;
-      s.offset = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, Math.round((s.offset + delta) * 10) / 10));
+      s.offset = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, Math.round((s.offset + delta) * 100) / 100));
       updateOffsetUi();
       syncedFrame();
       ensureLoop();
@@ -494,6 +544,12 @@ export function createStage(el, hooks) {
     },
 
     goToLine,
+
+    /** Liga/desliga "palavra por palavra" sem perder a posição nem a sincronia. */
+    setAnimation() {
+      el.list.classList.toggle('word-mode', s.mode === 'synced' && hooks.wordMode());
+      if (s.mode === 'synced') updateWords(s.current, lyricTime());
+    },
 
     changeSpeed(dir) {
       hooks.setSpeed(hooks.getSpeed() + dir * 2);

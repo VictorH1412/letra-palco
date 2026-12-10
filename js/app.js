@@ -6,10 +6,10 @@ import { createLrclibClient } from './api.js';
 import { parseLRC, parsePlain, syncedToPlain, looksLikeLRC } from './lrc.js';
 import { createSearch, errorMessage } from './search.js';
 import { createStage } from './stage.js';
-import { LIMITS, loadSettings, saveSettings, applySettings, clamp, snap, effectiveReduceMotion } from './settings.js';
+import { LIMITS, SYNC_STEPS, loadSettings, saveSettings, applySettings, clamp, snap, effectiveReduceMotion } from './settings.js';
 import { $, $$, toast, announce, isEditable, decimal } from './ui.js';
 import { createRepertoire, keyForLrclib, newPastedKey, STORAGE_KEY as REPERTOIRE_KEY } from './repertoire.js';
-import { formatOffset } from './lrc.js';
+import { formatOffset, formatStep } from './lrc.js';
 import { setupInstall } from './install.js';
 
 /* ------------------------------- estado geral ------------------------------ */
@@ -299,6 +299,7 @@ const stageEl = {
 const stage = createStage(stageEl, {
   announce,
   reducedMotion: () => effectiveReduceMotion(settings),
+  wordMode: () => settings.animation === 'word',
   onStart: () => requestWakeLock(),
   getSpeed: () => settings.speed,
   setSpeed: (n) => {
@@ -385,15 +386,46 @@ window.addEventListener('beforeunload', (e) => {
 const btnSave = $('#btn-save');
 const btnNextSong = $('#btn-next-song');
 
+const btnPrevSong = $('#btn-prev-song');
+const songNav = $('#song-nav');
+
+/** Música anterior no repertório (ou null). */
+function previousEntry(key) {
+  const list = repertoire.list();
+  const i = list.findIndex((e) => e.key === key);
+  return i > 0 ? list[i - 1] : null;
+}
+
+/** Atualiza Salvar, a posição (2/8) e os botões anterior/próxima. */
 function updateSongButtons() {
   if (!currentSong) return;
   const saved = repertoire.has(currentSong.key);
   btnSave.dataset.saved = String(saved);
   btnSave.querySelector('.save-label').textContent = saved ? 'Salva' : 'Salvar';
   btnSave.setAttribute('aria-label', saved ? 'Salva no repertório' : 'Salvar no repertório');
-  const next = saved ? repertoire.next(currentSong.key) : null;
-  btnNextSong.hidden = !next;
-  $('#next-song-name').textContent = next ? ` música: ${next.title}` : '';
+
+  // A navegação aparece quando a música aberta faz parte do repertório.
+  songNav.hidden = !saved;
+  if (!saved) return;
+  const pos = repertoire.position(currentSong.key);
+  const total = repertoire.size;
+  const prev = previousEntry(currentSong.key);
+  const next = repertoire.next(currentSong.key);
+
+  const posEl = $('#song-pos');
+  posEl.textContent = '';
+  const visible = document.createElement('span');
+  visible.setAttribute('aria-hidden', 'true');
+  visible.textContent = `${pos}/${total}`;
+  const spoken = document.createElement('span');
+  spoken.className = 'sr-only';
+  spoken.textContent = `Música ${pos} de ${total} do repertório`;
+  posEl.append(visible, spoken);
+
+  btnPrevSong.disabled = !prev;
+  btnPrevSong.setAttribute('aria-label', prev ? `Música anterior: ${prev.title}` : 'Música anterior (esta é a primeira)');
+  btnNextSong.disabled = !next;
+  $('#next-song-name').textContent = next ? ` música: ${next.title}` : ' (esta é a última)';
 }
 
 btnSave.addEventListener('click', () => {
@@ -405,26 +437,55 @@ btnSave.addEventListener('click', () => {
   addToRepertoire(entryFromSong({ ...currentSong, offset: stage.offset, mode: stage.mode }));
 });
 
-function goToNextSong() {
+/**
+ * Vai para a música seguinte (+1) ou anterior (−1) do repertório.
+ * A nova música começa parada no início, com a sincronia e o modo salvos com ela,
+ * esperando o Iniciar (o cronômetro da música anterior não continua).
+ */
+function goToSong(dir) {
   if (!currentSong) return;
-  const next = repertoire.next(currentSong.key);
-  if (!next) {
-    toast('Esta é a última música do repertório.');
+  if (!repertoire.has(currentSong.key)) {
+    toast('Salve esta música no repertório para navegar entre as músicas.');
+    return;
+  }
+  const target = dir > 0 ? repertoire.next(currentSong.key) : previousEntry(currentSong.key);
+  if (!target) {
+    toast(dir > 0 ? 'Esta é a última música do repertório.' : 'Esta é a primeira música do repertório.');
     return;
   }
   // replace: o "voltar" continua levando para a busca, não para a música anterior
-  openEntry(next.key, { replace: Boolean(history.state?.stage) });
+  openEntry(target.key, { replace: Boolean(history.state?.stage) });
 }
+const goToNextSong = () => goToSong(1);
+const goToPrevSong = () => goToSong(-1);
 
 btnNextSong.addEventListener('click', goToNextSong);
+btnPrevSong.addEventListener('click', goToPrevSong);
 
 /* Controles do modo palco */
 stageEl.playBtn.addEventListener('click', () => stage.togglePlay());
 stageEl.scrollBtn.addEventListener('click', () => stage.togglePlay());
 $('#btn-restart').addEventListener('click', () => stage.restart());
 $('#btn-top').addEventListener('click', () => stage.restart());
-$('#btn-sync-minus').addEventListener('click', () => stage.nudge(-0.5));
-$('#btn-sync-plus').addEventListener('click', () => stage.nudge(0.5));
+$('#btn-sync-minus').addEventListener('click', () => stage.nudge(-settings.syncStep));
+$('#btn-sync-plus').addEventListener('click', () => stage.nudge(settings.syncStep));
+
+/** Passo do ajuste de sincronia (0,1 s a 5 s): muda os botões −/+ e as setas ←/→. */
+const stepSelect = $('#sync-step');
+function updateSyncButtons() {
+  stepSelect.value = String(settings.syncStep);
+  $('#btn-sync-minus .sync-amount').textContent = `−${formatStep(settings.syncStep)}`;
+  $('#btn-sync-plus .sync-amount').textContent = `+${formatStep(settings.syncStep)}`;
+}
+stepSelect.addEventListener('change', () => {
+  const value = Number(stepSelect.value);
+  if (!SYNC_STEPS.includes(value)) return;
+  settings.syncStep = value;
+  saveSettings(settings);
+  updateSyncButtons();
+  announce(`Passo do ajuste: ${formatStep(value)}`);
+});
+updateSyncButtons();
 $('#btn-slower').addEventListener('click', () => stage.changeSpeed(-1));
 $('#btn-faster').addEventListener('click', () => stage.changeSpeed(1));
 stageEl.followBtn.addEventListener('click', () => stage.resumeFollow());
@@ -507,10 +568,29 @@ function syncSettingsUi() {
   $('#opt-reduce-motion').checked = effectiveReduceMotion(settings);
   $('#opt-shortcuts').checked = settings.shortcuts;
   $(`#align-${settings.align}`).checked = true;
+  $(`#anim-${settings.animation}`).checked = true;
 }
 
 function syncModeRadios() {
   $(stage.mode === 'synced' ? '#mode-synced' : '#mode-scroll').checked = true;
+  // "Palavra por palavra" depende dos tempos: só vale no modo "No tempo da gravação".
+  const synced = stage.mode === 'synced';
+  $('#anim-line').disabled = !synced;
+  $('#anim-word').disabled = !synced;
+  $('#animation-hint').textContent = synced
+    ? 'Palavra por palavra: as palavras da linha atual acendem no ritmo da música.'
+    : 'A animação vale para a letra no tempo da gravação. Na rolagem livre, a letra sobe linha por linha.';
+}
+
+/** Troca linha por linha ↔ palavra por palavra sem parar a música nem perder a sincronia. */
+function setAnimation(value, { feedback = false } = {}) {
+  settings.animation = value === 'word' ? 'word' : 'line';
+  saveSettings(settings);
+  syncSettingsUi();
+  stage.setAnimation();
+  const label = settings.animation === 'word' ? 'Palavra por palavra' : 'Linha por linha';
+  if (feedback) toast(label, 1200);
+  else announce(label);
 }
 
 /** Salva, aplica e reposiciona a letra. */
@@ -575,6 +655,8 @@ $$('input[name="align"]').forEach((r) =>
     commit();
   }),
 );
+$$('input[name="animation"]').forEach((r) => r.addEventListener('change', () => setAnimation(r.value)));
+
 $$('input[name="reading-mode"]').forEach((r) =>
   r.addEventListener('change', () => {
     stage.setMode(r.value);
@@ -615,6 +697,7 @@ function updateFullscreenButton() {
 }
 
 btnFullscreen.addEventListener('click', toggleFullscreen);
+$('#settings-fullscreen').addEventListener('click', toggleFullscreen);
 document.addEventListener('fullscreenchange', updateFullscreenButton);
 document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
 
@@ -698,12 +781,20 @@ document.addEventListener('keydown', (e) => {
       if (!e.repeat) goToNextSong();
       break;
     case 'ArrowLeft':
-      if (stage.mode === 'synced') stage.nudge(-0.5);
+      if (stage.mode === 'synced') stage.nudge(-settings.syncStep);
       else stage.changeSpeed(-1);
       break;
     case 'ArrowRight':
-      if (stage.mode === 'synced') stage.nudge(0.5);
+      if (stage.mode === 'synced') stage.nudge(settings.syncStep);
       else stage.changeSpeed(1);
+      break;
+    case 'a':
+    case 'A':
+      if (!e.repeat) goToPrevSong();
+      break;
+    case 'l':
+    case 'L':
+      if (!e.repeat) setAnimation(settings.animation === 'word' ? 'line' : 'word', { feedback: true });
       break;
     case '+':
     case '=':
@@ -734,10 +825,30 @@ document.addEventListener('keyup', (e) => {
 /* --------------------------------- repertório --------------------------------- */
 
 const setlistEl = {
+  section: $('#setlist'),
   items: $('#setlist-items'),
   empty: $('#setlist-empty'),
   count: $('#setlist-count'),
+  edit: $('#setlist-edit'),
+  start: $('#setlist-start'),
 };
+
+/** "Editar" mostra subir/descer/remover; fora dele a lista fica limpa (e sem toque acidental no show). */
+function setEditing(on) {
+  setlistEl.section.classList.toggle('is-editing', on);
+  setlistEl.edit.setAttribute('aria-pressed', String(on));
+  setlistEl.edit.textContent = on ? 'Concluir' : 'Editar';
+}
+setlistEl.edit.addEventListener('click', () => {
+  const on = setlistEl.edit.getAttribute('aria-pressed') !== 'true';
+  setEditing(on);
+  announce(on ? 'Editando o repertório: use subir, descer e remover.' : 'Edição concluída.');
+});
+// "Começar o show": abre a 1ª música do repertório.
+setlistEl.start.addEventListener('click', () => {
+  const first = repertoire.list()[0];
+  if (first) openEntry(first.key);
+});
 const removeTimers = new Map();
 
 const ICONS = {
@@ -772,6 +883,9 @@ function renderSetlist() {
   setlistEl.items.textContent = '';
   setlistEl.empty.hidden = list.length > 0;
   setlistEl.count.textContent = list.length === 0 ? '' : list.length === 1 ? '1 música' : `${list.length} músicas`;
+  setlistEl.edit.hidden = list.length === 0;
+  setlistEl.start.hidden = list.length === 0;
+  if (list.length === 0) setEditing(false);
 
   list.forEach((entry, i) => {
     const li = document.createElement('li');
@@ -799,7 +913,12 @@ function renderSetlist() {
     if (entry.mode === 'scroll' && entry.syncedLyrics) parts.push('rolagem livre');
     sub.textContent = parts.filter(Boolean).join(' · ');
     text.append(title, sub);
-    open.append(num, text);
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.setAttribute('viewBox', '0 0 24 24');
+    chevron.setAttribute('aria-hidden', 'true');
+    chevron.classList.add('set-chevron');
+    chevron.innerHTML = '<path d="M8.6 19.4 16 12 8.6 4.6 10 3.2l8.8 8.8-8.8 8.8-1.4-1.4Z" fill="currentColor"/>';
+    open.append(num, text, chevron);
     open.addEventListener('click', () => openEntry(entry.key));
 
     const actions = document.createElement('div');
