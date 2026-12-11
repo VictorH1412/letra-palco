@@ -20,6 +20,7 @@ import { formatMoney } from './financeiro.js';
 import { createCloud } from './nuvem.js';
 import { setupCloudUI } from './nuvem-ui.js';
 import { nextGreeting, fillGreeting } from './saudacoes.js';
+import { createPlayed, STORAGE_KEY as PLAYED_KEY } from './tocadas.js';
 
 /* ------------------------------- estado geral ------------------------------ */
 
@@ -41,6 +42,8 @@ let openController = null;
 
 /** Músicas salvas neste aparelho (funcionam sem internet). */
 const repertoire = createRepertoire();
+/** Músicas já tocadas no show de hoje (marcadas ao apertar Iniciar). */
+const played = createPlayed();
 
 const api = createLrclibClient({
   onWait: (ms) => search.setStatus(`O LRCLIB está ocupado. Tentando de novo em ${Math.ceil(ms / 1000)} s…`, 'loading'),
@@ -335,7 +338,11 @@ const stage = createStage(stageEl, {
   announce,
   reducedMotion: () => effectiveReduceMotion(settings),
   wordMode: () => settings.animation === 'word',
-  onStart: () => requestWakeLock(),
+  onStart: () => {
+    requestWakeLock();
+    // Apertou Iniciar (ou Rolar) numa música salva: ela fica marcada como tocada.
+    if (currentSong && repertoire.has(currentSong.key)) played.mark(currentSong.key);
+  },
   getSpeed: () => settings.speed,
   setSpeed: (n) => {
     settings.speed = clamp(n, LIMITS.speed);
@@ -1059,6 +1066,7 @@ document.addEventListener('keyup', (e) => {
 const repUI = createRepertoriosUI({
   repertoire,
   openSong: (key, listId) => openEntry(key, { list: listId }),
+  played,
   // "Buscar música nova" de dentro de um repertório: vai para a busca da tela inicial.
   goSearch: () => {
     if (location.hash) location.hash = '#/';
@@ -1078,6 +1086,7 @@ repertoire.subscribe(() => {
 // Outra aba mexeu no repertório: atualiza esta também.
 window.addEventListener('storage', (e) => {
   if (e.key === REPERTOIRE_KEY) repertoire.reload();
+  if (e.key === PLAYED_KEY) played.reload();
 });
 
 /* ------------------------------ sem internet ------------------------------ */
@@ -1318,4 +1327,4 @@ window.addEventListener('hashchange', () => {
 });
 
 // Exposto só para os testes automáticos e para diagnóstico no console.
-window.__letraPalco = { stage, settings, api, repertoire, repUI, estradaReady };
+window.__letraPalco = { stage, settings, api, repertoire, repUI, played, estradaReady };

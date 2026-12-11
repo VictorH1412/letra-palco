@@ -66,8 +66,9 @@ const field = (label, control, hint) =>
  * @param {(key:string, listId:string)=>void} o.openSong     abre a música no palco, navegando dentro do repertório
  * @param {(listId:string)=>void} o.goSearch               vai para a busca (salvar música nova neste repertório)
  * @param {()=>boolean} o.reducedMotion
+ * @param {ReturnType<import('./tocadas.js').createPlayed>} o.played  músicas já tocadas no show de hoje
  */
-export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMotion = () => false }) {
+export function createRepertoriosUI({ repertoire, openSong, goSearch, played, reducedMotion = () => false }) {
   const view = $('#rep-view');
   const content = $('#rep-content');
   const rail = $('#rep-rail');
@@ -410,6 +411,9 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMot
       subtitle: s.artist,
       actions: [
         { icon: 'play', label: 'Abrir no palco', run: () => openSong(s.key, listId) },
+        played.has(s.key)
+          ? { icon: 'refresh', label: 'Desmarcar “tocada”', run: () => played.unmark(s.key) && toast(`“${s.title}” não está mais marcada como tocada.`) }
+          : { icon: 'check', label: 'Marcar como tocada', run: () => played.mark(s.key) && toast(`“${s.title}” marcada como tocada.`) },
         { icon: 'edit', label: 'Editar música', run: () => editSong(s.key) },
         { icon: 'list', label: 'Repertórios desta música', run: () => chooseListsFor(s.key) },
         list.fixed
@@ -585,6 +589,25 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMot
     return b;
   }
 
+  /** "Limpar tocadas": tira as marcas para o próximo show (elas também somem sozinhas no outro dia). */
+  function clearPlayedButton() {
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: 'btn btn-quiet btn-sm rep-clear-played',
+        onclick: () => {
+          const n = played.size;
+          if (!played.clear()) return;
+          toast(`${n === 1 ? 'Marca limpa' : `${n} marcas limpas`}. Pronto para o próximo show!`);
+          content.querySelector('#rep-search')?.focus();
+        },
+      },
+      icon('refresh'),
+      h('span', { class: 'btn-label', text: 'Limpar tocadas' }),
+    );
+  }
+
   /** "+ Novo repertório" (no celular aparece só "Novo"; o nome completo continua para leitor de tela). */
   function newButton() {
     const b = h('button', { type: 'button', class: 'btn btn-primary btn-sm rep-new', 'aria-label': 'Novo repertório', onclick: () => editList() }, icon('plus'), h('span', { class: 'btn-label' }, 'Novo', h('span', { class: 'wide-label', text: ' repertório' })));
@@ -681,7 +704,8 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMot
   function songRow(listId, s, i, n) {
     const tom = s.tom ? h('span', { class: 'song-tom', text: `Tom ${s.tom}` }) : null;
     const time = formatSongTime(s.duration);
-    const li = h('li', { class: `song${ui.flash.has(s.key) ? ' is-new' : ''}`, dataset: { key: s.key, text: fold(`${s.title} ${s.artist}`) } });
+    const done = played.has(s.key);
+    const li = h('li', { class: `song${ui.flash.has(s.key) ? ' is-new' : ''}${done ? ' is-played' : ''}`, dataset: { key: s.key, text: fold(`${s.title} ${s.artist}`) } });
     const open = h(
       'button',
       { type: 'button', class: 'song-open', dataset: { role: 'open' }, onclick: () => openSong(s.key, listId) },
@@ -693,6 +717,7 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMot
         h(
           'span',
           { class: 'song-meta' },
+          done ? h('span', { class: 'song-played' }, icon('check'), 'Tocada') : null,
           s.artist ? h('span', { class: 'song-artist', text: s.artist }) : null,
           tom,
           time ? h('span', { class: 'song-time', text: time }) : null,
@@ -755,6 +780,7 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMot
     const songs = repertoire.songsOf(id);
     const st = stats(songs);
     const geral = list.fixed;
+    const playedCount = played.countIn(songs.map((s) => s.key));
 
     const start = btn({ icon: 'play', label: 'Começar o show', className: 'btn btn-primary rep-start', hidden: songs.length === 0, onclick: () => openSong(songs[0].key, id) });
     const add = btn({
@@ -833,6 +859,7 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMot
             { class: 'rep-stats', 'aria-label': 'Resumo' },
             h('li', {}, icon('note'), h('span', { class: 'rep-stat-count', text: st.count })),
             st.time ? h('li', {}, icon('timer'), h('span', { text: st.time }), h('span', { class: 'sr-only', text: ' de show' })) : null,
+            playedCount ? h('li', { class: 'rep-stat-played' }, icon('check'), h('span', { text: `Tocadas: ${playedCount} de ${songs.length}` })) : null,
           ),
           h('div', { class: 'rep-actions' }, start, add),
         ),
@@ -842,6 +869,7 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMot
             'div',
             { class: 'rep-tools' },
             h('div', { class: 'rep-search' }, icon('search', 'rep-search-icon'), h('label', { htmlFor: 'rep-search', class: 'sr-only', text: `Buscar em ${list.name}` }), search),
+            playedCount ? clearPlayedButton() : null,
             organize,
           )
         : null,
@@ -927,6 +955,10 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, reducedMot
   repertoire.subscribe(() => {
     renderRail();
     showPending();
+    if (!view.hidden && ui.hash) render(ui.hash, { focus: false, refresh: true });
+  });
+  // Marcou ou limpou "tocada": redesenha a página aberta.
+  played.subscribe(() => {
     if (!view.hidden && ui.hash) render(ui.hash, { focus: false, refresh: true });
   });
   // Fechou uma janela: redesenha para mostrar o brilho das músicas que acabaram de entrar.

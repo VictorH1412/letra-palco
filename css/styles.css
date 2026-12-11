@@ -1853,6 +1853,20 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
   color: var(--champagne); font-weight: 700; font-size: 0.9rem;
 }
 .song-time { font-variant-numeric: tabular-nums; }
+/* Já tocada no show de hoje: selo dourado e o nome mais apagado (ainda legível) */
+.song-played {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0 9px 0 6px; border-radius: 999px;
+  background: var(--accent-bg); background-image: var(--gold-grad);
+  color: var(--accent-ink); font-weight: 800; font-size: 0.86rem;
+}
+.song-played svg { width: 15px; height: 15px; }
+.song.is-played { background: transparent; border-style: dashed; }
+.song.is-played .song-title { color: var(--text-muted); }
+.song.is-played .song-num { color: var(--champagne-muted); }
+.rep-stat-played { color: var(--accent); }
+.rep-clear-played svg { width: 20px; height: 20px; }
+@media (max-width: 420px) { .rep-clear-played .btn-label { font-size: 0.95rem; } }
 .song-kind { font-style: italic; }
 .song-notes { color: var(--champagne-muted); font-size: 0.94rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
 .song-chevron { width: 22px; height: 22px; color: var(--text-muted); }

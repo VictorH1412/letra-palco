@@ -1492,6 +1492,56 @@ def main():
       check("sem erros no console", not errs, "; ".join(errs))
       page.context.close()
 
+      print("\n19) Músicas já tocadas no show")
+      page = new_page(browser)
+      three = [
+          {"key": f"colada:{c}", "source": "colada", "title": t, "artist": "Dupla", "duration": 180, "plainLyrics": "Linha um\nLinha dois", "offset": 0, "mode": None}
+          for c, t in [("a", "Primeira"), ("b", "Segunda"), ("c", "Terceira")]
+      ]
+      page.evaluate("s => localStorage.setItem('letra-palco:repertorio:v1', JSON.stringify({version: 1, songs: s}))", three)
+      page.reload()
+      page.evaluate("() => ['colada:a','colada:b','colada:c'].forEach(k => window.__letraPalco.repertoire.addToList('modao', k))")
+      open_rep(page, "modao")
+      check("no começo, nada marcado e sem botão de limpar", page.locator(".song.is-played").count() == 0 and page.locator(".rep-clear-played").count() == 0)
+      page.click(".rep-start")
+      page.wait_for_selector("#stage-view:not([hidden])")
+      page.click("#btn-scroll")
+      page.wait_for_timeout(200)
+      page.click("#btn-scroll")
+      page.click("#btn-next-song")
+      page.wait_for_selector("#stage-title:has-text('Segunda')")
+      page.click("#btn-back")
+      page.wait_for_selector("#rep-view:not([hidden]) .rep-songs")
+      check("apertou Rolar: a 1ª ficou marcada como tocada", "Tocada" in page.inner_text(".song:nth-child(1)") and page.locator(".song.is-played").count() == 1)
+      check("só abrir (sem apertar Iniciar/Rolar) não marca a 2ª", "Tocada" not in page.inner_text(".song:nth-child(2)"))
+      check("o resumo mostra 'Tocadas: 1 de 3'", "Tocadas: 1 de 3" in page.inner_text(".rep-stats"))
+      run_axe(page, "repertório com música tocada")
+      open_rep(page, "geral")
+      check("tocada no Modão aparece tocada no Geral também", "Tocada" in page.inner_text(".song:nth-child(1)"))
+      page.click(".song:nth-child(3) .song-more")
+      page.click("#rep-sheet .sheet-action:has-text('Marcar como tocada')")
+      page.wait_for_timeout(200)
+      check("dá para marcar na mão (opções da música)", "Tocada" in page.inner_text(".song:nth-child(3)") and "Tocadas: 2 de 3" in page.inner_text(".rep-stats"))
+      page.click(".song:nth-child(3) .song-more")
+      page.click("#rep-sheet .sheet-action:has-text('Desmarcar')")
+      page.wait_for_timeout(200)
+      check("…e desmarcar", "Tocada" not in page.inner_text(".song:nth-child(3)"))
+      page.reload()
+      page.wait_for_selector("#rep-view:not([hidden]) .rep-songs")
+      check("a marca continua depois de recarregar (o app fechou no meio do show)", "Tocada" in page.inner_text(".song:nth-child(1)"))
+      page.click(".rep-clear-played")
+      page.wait_for_timeout(200)
+      check("'Limpar tocadas' tira as marcas e o botão some", page.locator(".song.is-played").count() == 0 and page.locator(".rep-clear-played").count() == 0
+            and "Pronto para o próximo show" in page.text_content("#toast"))
+      # Marca de 13 horas atrás (show de ontem): some sozinha
+      page.evaluate("() => localStorage.setItem('letra-palco:tocadas:v1', JSON.stringify({marks: {'colada:a': Date.now() - 13 * 3600 * 1000}}))")
+      page.reload()
+      page.wait_for_selector("#rep-view:not([hidden]) .rep-songs")
+      check("marcas do show de ontem somem sozinhas", page.locator(".song.is-played").count() == 0)
+      errs = [e for e in page.errors]
+      check("sem erros no console", not errs, "; ".join(errs))
+      page.context.close()
+
       browser.close()
 
 
