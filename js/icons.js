@@ -51,15 +51,99 @@ export const PATHS = {
   bell: 'M12 2a6 6 0 0 1 6 6v5l2 3v1H4v-1l2-3V8a6 6 0 0 1 6-6Zm0 2a4 4 0 0 0-4 4v5.6L7.1 15h9.8l-.9-1.4V8a4 4 0 0 0-4-4Zm-2 15h4a2 2 0 0 1-4 0Z',
 };
 
+/**
+ * Ícones de traço fino, um para cada estilo de repertório (desenhados com linha, não preenchidos).
+ * d: lista de caminhos; t: giro opcional do desenho.
+ */
+export const LINE_ICONS = {
+  disco: { d: ['M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18Z', 'M12 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z', 'M12 6a6 6 0 0 1 6 6', 'M6 12a6 6 0 0 0 6 6', 'M12 12h.01'] },
+  chapeu: {
+    d: [
+      'M2.5 13.6c-.4-1.3.4-2.1 1.5-1.8 2.3.7 5 1.1 8 1.1s5.7-.4 8-1.1c1.1-.3 1.9.5 1.5 1.8-1 3-5.2 4.4-9.5 4.4S3.5 16.6 2.5 13.6Z',
+      'M6.6 12.6 7.9 7.2c.4-1.5 1.7-2.1 2.9-1.4l1.2.7 1.2-.7c1.2-.7 2.5-.1 2.9 1.4l1.3 5.4',
+      'M7.4 10.2c3 .7 6.2.7 9.2 0',
+    ],
+  },
+  viola: {
+    d: [
+      'M12 10.2c-2.1 0-3.3 1.1-3.3 2.5 0 .9.6 1.4.6 2 0 .5-1.8 1.2-1.8 3.3 0 2.2 1.9 3.5 4.5 3.5s4.5-1.3 4.5-3.5c0-2.1-1.8-2.8-1.8-3.3 0-.6.6-1.1.6-2 0-1.4-1.2-2.5-3.3-2.5Z',
+      'M12 15.4a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 1 0 0-2.8Z',
+      'M12 15.4V5.5',
+      'M11 2.2h2l.3 3.3h-2.6Z',
+      'M10.6 19.9h2.8',
+    ],
+    t: 'translate(12 12) rotate(32) scale(1.14) translate(-12 -12.4)',
+  },
+  copo: { d: ['M6.8 3.2h10.4l-.7 5.6a4.5 4.5 0 0 1-9 0Z', 'M7.3 6.8h9.4', 'M12 13.3v6.9', 'M8.6 20.6h6.8'] },
+  estrela: { d: ['M11 4.5c.6 4.4 3 6.8 7.4 7.4-4.4.6-6.8 3-7.4 7.4-.6-4.4-3-6.8-7.4-7.4 4.4-.6 6.8-3 7.4-7.4Z', 'M18.6 2.6v3.6', 'M16.8 4.4h3.6'] },
+  coracao: { d: ['M12 19.8s-7.6-4.5-7.6-10a4.2 4.2 0 0 1 7.6-2.5 4.2 4.2 0 0 1 7.6 2.5c0 5.5-7.6 10-7.6 10Z'] },
+  raio: { d: ['M13.6 2.8 6 13h5.3l-1 8.2L18 11h-5.4Z'] },
+  fogueira: {
+    d: [
+      'M12 3.4c.5 2.9 3.9 4.3 3.9 8.1a3.9 3.9 0 0 1-7.8 0c0-1.7.8-3 1.9-3.8.1 1.2.6 2 1.4 2.3-.3-2.6.1-4.6.6-6.6Z',
+      'M4.2 20.6 19.8 17',
+      'M19.8 20.6 4.2 17',
+    ],
+  },
+  sanfona: {
+    d: [
+      'M4.2 6.5h3.3v11H4.2a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z',
+      'M19.8 6.5h-3.3v11h3.3a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1Z',
+      'M7.5 7.5 9.75 6.5 12 7.5l2.25-1 2.25 1',
+      'M7.5 16.5l2.25 1 2.25-1 2.25 1 2.25-1',
+      'M9.75 6.5v11M12 7.5v9M14.25 6.5v11',
+      'M5.4 9.5v.01M5.4 12v.01M5.4 14.5v.01',
+    ],
+  },
+  lua: { d: ['M19.3 14.6A7.8 7.8 0 1 1 9.4 4.7a6.2 6.2 0 0 0 9.9 9.9Z', 'M17 3.5v3', 'M15.5 5h3'] },
+  caixa: {
+    d: [
+      'M7 2.8h10A1.8 1.8 0 0 1 18.8 4.6v14.8a1.8 1.8 0 0 1-1.8 1.8H7a1.8 1.8 0 0 1-1.8-1.8V4.6A1.8 1.8 0 0 1 7 2.8Z',
+      'M12 11a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 1 0 0-7.2Z',
+      'M12 13.8a.8.8 0 1 0 0 1.6.8.8 0 1 0 0-1.6Z',
+      'M12 5.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 1 0 0-2.6Z',
+    ],
+  },
+  microfone: { d: ['M12 3a2.8 2.8 0 0 1 2.8 2.8v4.9a2.8 2.8 0 0 1-5.6 0V5.8A2.8 2.8 0 0 1 12 3Z', 'M6.6 10.6a5.4 5.4 0 0 0 10.8 0', 'M12 16v4.6', 'M9 20.8h6'] },
+  nota: { d: ['M9 17.4V6l10-2.2v11.4', 'M9 9.6l10-2.2', 'M9 17.4a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 1 1 4.6 0Z', 'M19 15.2a2.3 2.3 0 1 1-4.6 0 2.3 2.3 0 1 1 4.6 0Z'] },
+  flor: {
+    d: [
+      'M12 9.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 1 0 0-4.8Z',
+      'M12 9.6C10 7.6 10.4 4.1 12 3c1.6 1.1 2 4.6 0 6.6Z',
+      'M14.4 12c2-2 5.5-1.6 6.6 0-1.1 1.6-4.6 2-6.6 0Z',
+      'M12 14.4c2 2 1.6 5.5 0 6.6-1.6-1.1-2-4.6 0-6.6Z',
+      'M9.6 12c-2 2-5.5 1.6-6.6 0 1.1-1.6 4.6-2 6.6 0Z',
+    ],
+  },
+};
+
 const NS = 'http://www.w3.org/2000/svg';
 
-/** <svg> com o desenho pedido (decorativo). */
+/** <svg> com o desenho pedido (decorativo). Os de LINE_ICONS saem em traço fino. */
 export function icon(name, className = '') {
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('focusable', 'false');
   if (className) svg.setAttribute('class', className);
+  const line = LINE_ICONS[name];
+  if (line) {
+    svg.classList.add('icon-line');
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('fill', 'none');
+    g.setAttribute('stroke', 'currentColor');
+    g.setAttribute('stroke-width', '1.5');
+    g.setAttribute('stroke-linecap', 'round');
+    g.setAttribute('stroke-linejoin', 'round');
+    if (line.t) g.setAttribute('transform', line.t);
+    for (const d of line.d) {
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', d);
+      g.append(path);
+    }
+    svg.append(g);
+    return svg;
+  }
   const path = document.createElementNS(NS, 'path');
   path.setAttribute('d', PATHS[name] || PATHS.circle);
   path.setAttribute('fill', 'currentColor');

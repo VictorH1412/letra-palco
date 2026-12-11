@@ -28,7 +28,7 @@ Para usar com outra artista, troque `ARTIST` em `js/config.js` e os arquivos de 
 5. Em **Ajustes → Animação da letra**, escolha **Linha por linha** ou **Palavra por palavra** (as palavras da linha atual acendem no ritmo da música; tecla **L**). Quando o LRC tem tempo por palavra, ele é usado; quando não tem (o mais comum), o site distribui as palavras no tempo da linha.
 6. Se a banda tocar num andamento diferente da gravação, abra **Ajustes → Rolagem livre**. A letra passa a subir numa velocidade que você controla.
 7. Não achou a música? Use **Colar a letra manualmente**. Funciona com texto comum ou com LRC (com tempos).
-8. Música do repertório: no alto do palco aparecem **‹ Anterior · 2/8 · Próxima ›**. Na primeira, "Anterior" fica desativada; na última, "Próxima" fica desativada.
+8. Música do repertório: no alto do palco aparecem **‹ Anterior · 2/8 · Próxima ›**, dentro do repertório de onde ela foi aberta (Geral, Modão...). Na primeira, "Anterior" fica desativada; na última, "Próxima" fica desativada.
 9. **Modo tela cheia** (botão com as quatro setas no alto do palco; no celular, ao lado do nome da música; tecla **F**): some tudo menos a letra e o nome da música. A letra fica centralizada e ocupa a tela; embaixo ficam controles discretos (anterior, −/+ da sincronia, play, próxima, A−/A+) e no canto o botão **Sair da tela cheia**. Com a música tocando, os controles somem depois de 3 s e voltam com um toque, o mouse ou o Tab (o primeiro toque só mostra os controles, não pula de linha). Sai com **Esc**, com o botão do canto ou com o "voltar" do celular. Entrar e sair não para nem reinicia a música: mesma música, mesmo ponto da sincronia. Usa a tela cheia do navegador quando ele deixa; no Safari do iPhone, que não deixa, o modo funciona dentro da janela (para sumir com as barras do Safari, instale o app).
 
 ### Atalhos de teclado (no modo palco)
@@ -45,6 +45,19 @@ Para usar com outra artista, troque `ARTIST` em `js/config.js` e os arquivos de 
 | Esc | Fechar os ajustes / sair do modo tela cheia |
 
 Os atalhos podem ser desligados em **Ajustes**.
+
+## Repertórios por estilo
+
+Na tela inicial, em **Repertórios**, ficam os cartões (cada um é um disco na capa, com o ícone do estilo). **Ver todos** abre a biblioteca.
+
+- **Repertório Geral**: todas as músicas salvas, na ordem do show. Não pode ser excluído.
+- Já vêm prontos: Sertanejo, Modão, Sofrência, Sertanejo Universitário, Românticas, Animadas, Acústicas, Forró, Arrocha e Piseiro.
+- **Novo repertório**: nome, descrição (opcional) e ícone. Pelo botão **⋯** de cada cartão: editar nome e descrição, duplicar e excluir (com confirmação; as músicas continuam no Geral). **Organizar** muda a ordem dos cartões.
+- Renomear (ex.: "Modão" → "Modão Sertanejo") não perde nada: o repertório continua com as mesmas músicas e o mesmo endereço.
+- Uma música pode estar em vários repertórios sem ser cadastrada de novo. Ao **Salvar** uma música, o app pergunta em quais estilos ela entra (o Geral é automático). Numa música já salva, o botão **Salva** do palco escolhe os repertórios dela.
+- **Editar música** (no ⋯ da música): nome, artista, tom, duração, observações e a letra. Vale para todos os repertórios onde ela está. O tom aparece no palco, ao lado de quem canta.
+- Na página de cada repertório: descrição, quantas músicas, duração estimada, busca, **Adicionar músicas**, **Organizar** (subir, descer, tirar) e **Começar o show**. Aberta de um repertório, a música anda com **Anterior / Próxima** dentro dele.
+- Duplicar copia a ordem e as músicas, sem duplicar os cadastros.
 
 ## Minha estrada: shows, lugares e financeiro
 

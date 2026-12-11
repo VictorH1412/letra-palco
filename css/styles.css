@@ -351,7 +351,7 @@ svg { flex: none; }
   color: var(--text);
   text-align: left;
 }
-.result:focus-visible, .result-save:focus-visible, .set-open:focus-visible { outline-offset: -5px; box-shadow: none; }
+.result:focus-visible, .result-save:focus-visible, .song-open:focus-visible, .add-item:focus-visible { outline-offset: -5px; box-shadow: none; }
 .result[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .result[aria-disabled="true"] { cursor: not-allowed; }
 .result-main { display: grid; gap: 2px; min-width: 0; }
@@ -429,13 +429,7 @@ svg { flex: none; }
 [data-theme="light"] .install-steps svg { color: var(--accent); }
 .install-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
-/* ---------- Repertório ---------- */
-.setlist { display: grid; gap: 14px; }
-.setlist-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.setlist-heading { display: flex; align-items: baseline; gap: 10px; }
-.setlist-head h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.01em; }
-.setlist-count { color: var(--text-muted); font-weight: 700; }
-.setlist-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+/* ---------- Estado vazio (Minha estrada) ---------- */
 .empty-state {
   display: flex;
   gap: 14px;
@@ -448,54 +442,6 @@ svg { flex: none; }
 .empty-state svg { width: 28px; height: 28px; color: var(--accent-bg); flex: none; }
 [data-theme="light"] .empty-state svg { color: var(--accent); }
 .empty-state strong { color: var(--text); }
-
-.setlist-items {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--card);
-  overflow: hidden;
-}
-.setlist-items:empty { display: none; }
-.set-item { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
-.set-item:first-child { border-top: 0; }
-.set-open {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 70px;
-  padding: 10px 16px 10px 18px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-}
-.set-open:hover { background: var(--card-hover); }
-.set-num {
-  flex: none;
-  min-width: 1.6em;
-  text-align: right;
-  color: var(--text-muted);
-  font-size: 1.1rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.set-text { flex: 1; display: grid; gap: 2px; min-width: 0; }
-.set-title { font-size: 1.2rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
-.set-sub { color: var(--text-muted); font-size: 0.98rem; overflow-wrap: anywhere; }
-.set-chevron { width: 22px; height: 22px; color: var(--text-muted); }
-/* Subir, descer e remover só aparecem em "Editar" (evita toque sem querer no show) */
-.set-actions { display: none; gap: 6px; align-items: center; padding: 8px 10px 8px 0; }
-.setlist.is-editing .set-actions { display: flex; }
-.setlist.is-editing .set-chevron { display: none; }
-.set-actions .ctrl { min-height: 52px; min-width: 52px; padding: 0 10px; }
-.set-actions .ctrl[disabled] { opacity: 0.35; cursor: not-allowed; }
-.set-remove[data-confirm="true"] { background: var(--danger); border-color: var(--danger); color: #000; }
-[data-theme="light"] .set-remove[data-confirm="true"] { color: #fff; }
 
 .site-footer {
   width: min(760px, 100%);
@@ -598,6 +544,14 @@ svg { flex: none; }
   overflow-wrap: anywhere;
 }
 .stage-artist svg { width: 1.1em; height: 1.1em; color: var(--accent-bg); }
+/* Tom da música (se cadastrado), ao lado de quem canta */
+.stage-tom {
+  display: inline-flex; align-items: baseline; gap: 6px;
+  padding: 1px 10px; border-radius: 999px;
+  border: 1px solid rgba(232, 190, 79, 0.55);
+  color: var(--text-muted); font-size: clamp(0.95rem, 2vw, 1.1rem); font-weight: 600;
+}
+.stage-tom strong { color: var(--accent); font-weight: 800; }
 [data-theme="light"] .stage-artist svg { color: var(--accent); }
 .stage-tools { display: flex; gap: 8px; }
 
@@ -986,8 +940,6 @@ kbd {
   .step-select select { min-width: 92px; }
   .result { flex-wrap: wrap; }
   .result-meta { width: 100%; justify-content: space-between; }
-  .setlist.is-editing .set-item { flex-wrap: wrap; }
-  .setlist.is-editing .set-actions { width: 100%; justify-content: flex-end; padding: 0 10px 10px; }
 }
 /* Celular deitado / telas baixas: menos espaço para os controles, mais para a letra */
 @media (max-height: 520px) {
@@ -1385,7 +1337,7 @@ kbd {
 .area-content { width: min(1040px, 100%); margin: 0 auto; display: grid; gap: 26px; padding-top: 10px; }
 .area-head { display: grid; gap: 6px; }
 .page-title { font-size: clamp(1.8rem, 5vw, 2.4rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
-.page-title:focus { outline: none; }
+.page-title:focus { outline: none; box-shadow: none; }
 .page-sub { color: var(--text-muted); }
 .page-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .back-link { display: inline-flex; align-items: center; gap: 4px; color: var(--text-muted); font-weight: 700; text-decoration: none; min-height: 44px; width: fit-content; }
@@ -1568,3 +1520,485 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .nuvem-code { font-size: clamp(1.05rem, 5.4vw, 2rem); font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap; }
 .nuvem-form { display: grid; gap: 8px; }
 .nuvem-form input { width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-size: 1.2rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+
+/* ============================ REPERTÓRIOS ============================
+   Ideia: cada repertório é um disco na sua capa. O disco preto (com sulcos)
+   tem no selo dourado o ícone do estilo; o nome vem na serifada da Amanda,
+   em champanhe. Ao passar o mouse, o disco sobe um pouco da capa e gira.
+   O resto fica quieto: preto, linhas finas, dourado só no que importa. */
+:root,
+[data-theme="dark"] {
+  --champagne: #efe2c4;        /* nomes dos repertórios: 15:1 sobre o preto */
+  --champagne-muted: #bdb092;  /* números e detalhes: 8,9:1 */
+  --velvet: linear-gradient(180deg, #141418 0%, #0d0d10 100%);
+  --hairline-gold: rgba(232, 190, 79, 0.28);
+}
+[data-theme="light"] {
+  --champagne: #5c3a00;
+  --champagne-muted: #4a4a4a;
+  --velvet: linear-gradient(180deg, #ffffff 0%, #f7f4ec 100%);
+  --hairline-gold: rgba(153, 101, 21, 0.35);
+}
+.serif-name {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 600;
+}
+
+/* ---------- O disco ---------- */
+.record {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 33%, rgba(255, 255, 255, 0.07) 33.6% 34.2%, transparent 34.8% 47%, rgba(255, 255, 255, 0.05) 47.5% 48%, transparent 48.5%),
+    repeating-radial-gradient(circle, #0c0c0f 0 1.5px, #18181c 1.5px 2.6px);
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(245, 215, 127, 0.16);
+  transition: transform 700ms var(--ease);
+}
+.record-shine {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from 200deg, transparent 0 6%, rgba(245, 215, 127, 0.16) 11%, transparent 18% 56%, rgba(255, 255, 255, 0.09) 61%, transparent 68%);
+}
+.record-label {
+  position: absolute; inset: 30%;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--gold-grad);
+  color: #1d1406;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28), 0 0 0 3px rgba(0, 0, 0, 0.35);
+}
+.record-label svg { width: 62%; height: 62%; }
+.record-label .icon-line g { stroke-width: 1.7; }
+.record--ghost { width: 120px; opacity: 0.85; }
+
+/* ---------- Cartões (capas) ---------- */
+.sleeves { list-style: none; margin: 0; padding: 0; }
+.sleeve { position: relative; display: grid; container-type: inline-size; }
+.sleeve-link {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+  justify-items: center;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 20px;
+  -webkit-tap-highlight-color: transparent;
+}
+.sleeve .record { width: 72%; margin-bottom: -18%; z-index: 0; }
+.sleeve-body {
+  position: relative; z-index: 1;
+  width: 100%;
+  display: grid; align-content: start; gap: 6px;
+  padding: 16px 16px 16px;
+  border-radius: 18px;
+  background: var(--velvet);
+  border: 1px solid var(--line);
+  box-shadow: 0 -1px 0 var(--hairline-gold) inset, 0 18px 34px rgba(0, 0, 0, 0.35);
+  transition: border-color 260ms var(--ease), transform 260ms var(--ease);
+}
+/* Fio dourado no topo da capa (onde o disco entra) */
+.sleeve-body::before {
+  content: ""; position: absolute; left: 14%; right: 14%; top: -1px; height: 1px;
+  background: var(--gold-line); opacity: 0.8;
+}
+.sleeve-name {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic; font-weight: 600;
+  font-size: 1.55rem; line-height: 1.05;
+  color: var(--champagne);
+  overflow-wrap: anywhere;
+}
+.sleeve-desc { color: var(--text-muted); font-size: 0.98rem; line-height: 1.4; }
+.sleeve-stats { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-right: 34px; color: var(--champagne-muted); font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+@container (max-width: 200px) {
+  .sleeve-stats { flex-direction: column; }
+  .sleeve-time::before { display: none; }
+}
+.sleeve-time { position: relative; }
+.sleeve-time::before { content: ""; position: absolute; left: -8px; top: 0.35em; bottom: 0.35em; width: 1px; background: var(--line); }
+
+@media (hover: hover) {
+  .sleeve-link:hover .record { transform: translateY(-7%) rotate(28deg); }
+  .sleeve-link:hover .sleeve-body { border-color: var(--hairline-gold); }
+}
+.sleeve-link:focus-visible { outline: none; }
+.sleeve-link:focus-visible .sleeve-body { outline: 3px solid var(--focus); outline-offset: 3px; }
+.sleeve-link:focus-visible .record { transform: translateY(-7%) rotate(28deg); }
+.sleeve-link:active .sleeve-body { transform: scale(0.985); }
+
+/* Botões do cartão (por cima, no canto da capa) */
+.sleeve-more, .sleeve-tools { position: absolute; z-index: 2; right: 4px; }
+.sleeve-more {
+  bottom: 4px;
+  min-width: 44px; min-height: 44px; padding: 0;
+  border: 0; border-radius: 12px; background: transparent; color: var(--champagne-muted);
+}
+.sleeve-more svg { width: 22px; height: 22px; }
+.sleeve-more:hover { background: var(--card-hover); color: var(--text); }
+.sleeve-tools { top: 0; right: 0; display: grid; gap: 6px; }
+.sleeve-tools .ctrl { min-width: 48px; min-height: 48px; padding: 0; border-radius: 12px; }
+.sleeve-tools .ctrl svg { width: 22px; height: 22px; }
+.sleeves.is-organizing .sleeve .record { opacity: 0.55; }
+
+/* Recém-criado/duplicado: brilha uma vez */
+.sleeve.is-new .sleeve-body, .song.is-new { animation: rep-glow 1400ms var(--ease) 1; }
+@keyframes rep-glow {
+  0% { box-shadow: 0 0 0 2px var(--accent-bg), 0 0 28px rgba(232, 190, 79, 0.45); }
+  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 transparent; }
+}
+
+/* ---------- Na tela inicial: cartões que rolam de lado ---------- */
+.rep-home { display: grid; gap: 12px; min-width: 0; }
+.rep-home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rep-home-head h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.01em; }
+.rep-home-head .btn svg { width: 20px; height: 20px; }
+.rep-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 158px;
+  gap: 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding: 6px 4px 14px;
+  margin: 0 -4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.rep-rail .sleeve { scroll-snap-align: start; }
+.rep-rail .sleeve-body { padding: 14px 14px 14px; }
+.rep-rail .sleeve-stats { margin-right: 0; }
+.rep-rail .sleeve-name { font-size: 1.35rem; }
+.rep-rail .sleeve-stats { font-size: 0.9rem; }
+
+/* "As músicas que você salvar agora entram também em Modão" */
+.rep-pending {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--hairline-gold);
+  background: var(--card);
+}
+.rep-pending .pending-icon { width: 26px; height: 26px; color: var(--accent); }
+.pending-text { flex: 1 1 220px; color: var(--text-muted); }
+.pending-text strong { color: var(--text); }
+.rep-pending .icon-btn { width: 44px; height: 44px; }
+.rep-pending .icon-btn svg { width: 22px; height: 22px; }
+
+/* ---------- Tela dos repertórios ---------- */
+.rep-view {
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background:
+    radial-gradient(1000px 520px at 50% -200px, var(--glow), transparent 70%),
+    var(--bg);
+}
+.rep-content { width: min(1040px, 100%); margin: 0 auto; display: grid; gap: 22px; padding-bottom: 20px; }
+.rep-enter { animation: rep-enter 280ms var(--ease) both; }
+@keyframes rep-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.rep-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 14px 0 0; }
+.rep-bar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rep-back svg { width: 22px; height: 22px; }
+.rep-bar .btn svg { width: 20px; height: 20px; }
+.rep-page-more { min-width: 52px; min-height: 52px; padding: 0; border-color: var(--line); background: transparent; }
+
+.rep-hero { display: grid; gap: 8px; }
+.rep-title {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(2.6rem, 9vw, 4.2rem);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  color: var(--champagne);
+}
+.rep-title:focus, .rep-empty-title:focus { outline: none; box-shadow: none; }
+.rep-lede { color: var(--text-muted); max-width: 60ch; }
+
+/* Campo de busca */
+.rep-search { position: relative; flex: 1 1 180px; min-width: 0; }
+.rep-search-icon { position: absolute; left: 16px; top: 50%; width: 22px; height: 22px; translate: 0 -50%; color: var(--champagne-muted); pointer-events: none; }
+.rep-search input {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 16px 10px 48px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-size: 1.1rem;
+}
+.rep-search input::placeholder { color: var(--text-muted); opacity: 1; }
+.rep-search input:hover { border-color: var(--border); }
+.rep-search input:focus { border-color: var(--accent-bg); }
+
+.rep-organize-hint { color: var(--text-muted); font-size: 0.98rem; padding-left: 14px; border-left: 2px solid var(--hairline-gold); }
+.rep-none { color: var(--text-muted); text-align: center; padding: 18px; }
+
+/* Grade da biblioteca */
+.rep-content > .sleeves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 26px 18px;
+}
+@media (max-width: 520px) {
+  .rep-content > .sleeves { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+  .rep-content > .sleeves .sleeve-name { font-size: 1.4rem; }
+  .rep-content > .sleeves .sleeve-body { padding: 14px 12px; }
+}
+
+/* O Geral, em destaque: o disco sai de lado da capa */
+.rep-content > .sleeves .sleeve--geral { grid-column: 1 / -1; --disc: clamp(112px, 24vw, 208px); }
+.rep-content > .sleeves .sleeve--geral .sleeve-link { display: flex; align-items: center; padding-left: 2px; }
+.rep-content > .sleeves .sleeve--geral .record { flex: none; width: var(--disc); margin: 0 calc(var(--disc) * -0.26) 0 0; }
+.rep-content > .sleeves .sleeve--geral .sleeve-body {
+  flex: 1; min-width: 0; align-self: center;
+  min-height: calc(var(--disc) * 0.84); align-content: center; gap: 8px;
+  padding: 18px 60px 18px calc(var(--disc) * 0.26 + 20px);
+}
+.rep-content > .sleeves .sleeve--geral .sleeve-body::before { left: calc(var(--disc) * 0.26 + 20px); right: 12%; }
+.rep-content > .sleeves .sleeve--geral .sleeve-name { font-size: clamp(1.8rem, 5vw, 2.6rem); }
+.rep-content > .sleeves .sleeve--geral .sleeve-stats { margin-right: 0; }
+.rep-content > .sleeves .sleeve--geral .sleeve-more { top: 50%; bottom: auto; translate: 0 -50%; right: 8px; }
+@media (hover: hover) {
+  .rep-content > .sleeves .sleeve--geral .sleeve-link:hover .record { transform: translateX(-7%) rotate(28deg); }
+}
+.rep-content > .sleeves .sleeve--geral .sleeve-link:focus-visible .record { transform: translateX(-7%) rotate(28deg); }
+@media (max-width: 520px) {
+  .rep-content > .sleeves .sleeve--geral .sleeve-body { padding: 16px 56px 16px calc(var(--disc) * 0.26 + 12px); }
+  .rep-content > .sleeves .sleeve--geral .sleeve-name { font-size: 1.9rem; }
+  .rep-content > .sleeves .sleeve--geral .sleeve-desc { font-size: 0.92rem; }
+}
+
+/* Músicas achadas na busca da biblioteca */
+.rep-found { display: grid; gap: 10px; }
+.rep-found-title { font-size: 1.2rem; font-weight: 800; }
+.found-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.found-item {
+  width: 100%; display: grid; gap: 2px; text-align: left;
+  min-height: 60px; padding: 10px 16px;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text);
+}
+.found-item:hover { background: var(--card-hover); border-color: var(--border); }
+.found-title { font-weight: 700; font-size: 1.1rem; }
+.found-sub { color: var(--text-muted); font-size: 0.95rem; }
+
+/* ---------- Página de um repertório ---------- */
+.rep-cover {
+  display: grid;
+  grid-template-columns: clamp(132px, 26vw, 230px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(18px, 4vw, 40px);
+  padding: 8px 0 4px;
+}
+.record--cover { width: 100%; view-transition-name: rep-art; }
+.rep-cover-text { display: grid; gap: 12px; min-width: 0; }
+.rep-cover-title { view-transition-name: rep-name; overflow-wrap: anywhere; }
+.rep-desc { color: var(--text-muted); font-size: 1.08rem; line-height: 1.5; max-width: 58ch; }
+.rep-stats { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--champagne-muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rep-stats li { display: inline-flex; align-items: center; gap: 7px; }
+.rep-stats svg { width: 20px; height: 20px; color: var(--accent); }
+.rep-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+@media (max-width: 600px) {
+  /* No celular, como a capa de um disco: tudo centralizado */
+  .rep-cover { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 18px; padding-top: 0; }
+  .record--cover { width: 150px; }
+  .rep-cover-text { justify-items: center; }
+  .rep-stats { justify-content: center; }
+  .rep-actions { width: 100%; }
+  .rep-actions .btn { flex: 1 1 100%; }
+}
+
+.rep-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rep-tools .btn svg { width: 20px; height: 20px; }
+
+/* As músicas: um bloco para cada */
+.rep-songs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.song {
+  display: flex; align-items: stretch;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  transition: border-color 200ms var(--ease), opacity 220ms var(--ease), transform 220ms var(--ease);
+}
+.song:hover { border-color: var(--hairline-gold); }
+.song.is-leaving { opacity: 0; transform: translateX(14px); }
+.song-open {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 12px;
+  min-height: 76px;
+  padding: 12px 6px 12px 12px;
+  border: 0; border-radius: 16px;
+  background: transparent; color: var(--text); text-align: left;
+}
+.song-num {
+  flex: none; min-width: 1.15em; text-align: right;
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic; font-weight: 600;
+  font-size: 1.7rem; line-height: 1;
+  color: var(--accent);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.song-text { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.song-title { font-size: 1.2rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.song-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--text-muted); font-size: 0.96rem; }
+.song-tom {
+  padding: 0 8px; border-radius: 999px;
+  border: 1px solid var(--hairline-gold);
+  color: var(--champagne); font-weight: 700; font-size: 0.9rem;
+}
+.song-time { font-variant-numeric: tabular-nums; }
+.song-kind { font-style: italic; }
+.song-notes { color: var(--champagne-muted); font-size: 0.94rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+.song-chevron { width: 22px; height: 22px; color: var(--text-muted); }
+.song-more {
+  align-self: center; margin-right: 6px;
+  min-width: 48px; min-height: 48px; padding: 0;
+  border: 0; border-radius: 12px; background: transparent; color: var(--champagne-muted);
+}
+.song-more:hover { background: var(--card-hover); color: var(--text); }
+.song-more svg { width: 22px; height: 22px; }
+.song-tools { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 0; }
+.song-tools .ctrl { min-width: 52px; min-height: 52px; padding: 0 10px; }
+.song-tools .ctrl svg { width: 22px; height: 22px; }
+.song-tools .btn { min-height: 52px; }
+.song-tools .btn svg { width: 20px; height: 20px; }
+.song-chevron { display: none; }
+@media (max-width: 640px) {
+  .rep-songs.is-organizing .song { flex-wrap: wrap; }
+  .rep-songs.is-organizing .song-tools { width: 100%; justify-content: flex-end; padding: 0 10px 10px; }
+}
+
+/* Repertório vazio */
+.rep-empty {
+  display: grid; justify-items: center; gap: 12px; text-align: center;
+  padding: clamp(26px, 6vw, 48px) 20px;
+  border-radius: 22px;
+  border: 1px dashed var(--hairline-gold);
+  background: radial-gradient(420px 220px at 50% 0, rgba(232, 190, 79, 0.08), transparent 70%);
+}
+.rep-empty-title { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(1.8rem, 5vw, 2.3rem); line-height: 1.05; color: var(--champagne); }
+.rep-empty p { color: var(--text-muted); max-width: 46ch; }
+.rep-empty .btn { margin-top: 6px; }
+
+/* ---------- Janelas ---------- */
+.dialog-wide { width: min(880px, calc(100vw - 24px)); }
+.rep-form { gap: 14px; }
+.rep-form-intro { margin-top: -4px; }
+.form-grid { display: grid; gap: 12px; }
+.field { display: grid; gap: 6px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dialog select {
+  width: 100%; min-height: 52px; padding: 10px 14px;
+  border-radius: 12px; border: 2px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 1.1rem;
+}
+.rep-form textarea { min-height: 0; }
+.rep-form .lyrics-field { min-height: 30dvh; font-size: 1.05rem; }
+.rep-form legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+.rep-form fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+
+/* Escolher repertórios: pílulas */
+.chooser { display: grid; gap: 10px; }
+.chooser-geral { display: flex; align-items: center; gap: 8px; color: var(--text-muted); }
+.chooser-geral svg { width: 20px; height: 20px; color: var(--accent); }
+.chooser-geral strong { color: var(--text); }
+.chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-input, .icon-input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.pick-chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px; margin: 0; padding: 8px 16px 8px 12px;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text);
+  font-weight: 600 !important; cursor: pointer; user-select: none;
+  transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.pick-chip svg { width: 20px; height: 20px; color: var(--accent); }
+.pick-chip .pick-check { display: none; }
+.chip-input:checked + .pick-chip { background: var(--accent-bg); background-image: var(--gold-grad); border-color: var(--accent-bg); color: var(--accent-ink); }
+.chip-input:checked + .pick-chip svg { color: var(--accent-ink); }
+.chip-input:checked + .pick-chip .pick-check { display: block; }
+.chip-input:focus-visible + .pick-chip, .icon-input:focus-visible + label { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Escolher ícone */
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; }
+.icon-option { position: relative; }
+.icon-option label {
+  display: grid; place-items: center;
+  height: 56px; margin: 0;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--bg);
+  color: var(--accent); cursor: pointer;
+}
+.icon-option label svg { width: 28px; height: 28px; }
+.icon-input:checked + label { border: 2px solid var(--accent-bg); background: var(--card-hover); box-shadow: 0 0 0 3px rgba(232, 190, 79, 0.2); }
+
+/* Adicionar músicas a um repertório */
+.add-count { color: var(--champagne-muted); font-weight: 700; }
+.add-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: min(46dvh, 460px); overflow-y: auto; overscroll-behavior: contain; }
+.add-item {
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: left;
+  min-height: 60px; padding: 8px 12px 8px 16px;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--text);
+}
+.add-item:hover { border-color: var(--border); }
+.add-item[aria-pressed="true"] { border-color: var(--hairline-gold); background: var(--card-hover); }
+.add-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.add-title { font-weight: 700; font-size: 1.08rem; overflow-wrap: anywhere; }
+.add-sub { color: var(--text-muted); font-size: 0.94rem; }
+.add-mark {
+  flex: none; display: grid; place-items: center;
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 1px solid var(--border); color: var(--text-muted);
+}
+.add-mark svg { width: 20px; height: 20px; }
+.add-check { display: none; }
+.add-item[aria-pressed="true"] .add-mark { background-image: var(--gold-grad); background-color: var(--accent-bg); border-color: var(--accent-bg); color: var(--accent-ink); }
+.add-item[aria-pressed="true"] .add-plus { display: none; }
+.add-item[aria-pressed="true"] .add-check { display: block; }
+.add-item.is-popped .add-mark { animation: rep-pop 260ms var(--ease); }
+@keyframes rep-pop { 0% { transform: scale(0.7); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+/* Folha de opções: sobe de baixo no celular */
+.sheet { width: min(480px, calc(100vw - 24px)); }
+.sheet-body { display: grid; gap: 4px; padding: 18px 16px 16px; }
+.sheet-title { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600 !important; font-size: 1.9rem !important; line-height: 1.05; color: var(--champagne); padding: 0 8px; overflow-wrap: anywhere; }
+.sheet-sub { color: var(--text-muted); padding: 0 8px 6px; }
+.sheet-actions { list-style: none; margin: 0; padding: 6px 0; display: grid; gap: 2px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sheet-action {
+  width: 100%; display: flex; align-items: center; gap: 14px;
+  min-height: 56px; padding: 0 12px;
+  border: 0; border-radius: 12px; background: transparent; color: var(--text);
+  font-size: 1.1rem; font-weight: 600; text-align: left;
+}
+.sheet-action svg { width: 22px; height: 22px; color: var(--accent); }
+.sheet-action:hover { background: var(--card-hover); }
+.sheet-action.is-danger, .sheet-action.is-danger svg { color: var(--danger); }
+.sheet-close { margin-top: 10px; }
+@media (max-width: 600px) {
+  .sheet { margin: auto auto 0; width: 100vw; max-width: 100vw; border-radius: 22px 22px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .sheet[open] { animation: sheet-up 260ms var(--ease); }
+}
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- Transição: o disco do cartão vira a capa da página ---------- */
+::view-transition-group(rep-art),
+::view-transition-group(rep-name) { animation-duration: 460ms; animation-timing-function: cubic-bezier(0.22, 0.8, 0.24, 1); }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 220ms; }
+::view-transition-old(rep-name),
+::view-transition-new(rep-name) { height: 100%; object-fit: contain; }
+
+@media (prefers-reduced-motion: reduce) {
+  .record, .sleeve-body { transition: none; }
+}
+[data-motion="reduce"] .sleeve-link:hover .record,
+[data-motion="reduce"] .sleeve-link:focus-visible .record { transform: none; }
+@media (forced-colors: active) {
+  .record-label { forced-color-adjust: none; }
+  .chip-input:checked + .pick-chip, .add-item[aria-pressed="true"] { outline: 3px solid Highlight; }
+}
+@media (max-width: 420px) { .wide-label { display: none; } }

@@ -43,7 +43,7 @@ test('salva, lista na ordem e sobrevive a recarregar a página', () => {
   const again = createRepertoire(storage); // "recarregou a página"
   assert.equal(again.size, 2);
   assert.equal(again.get('lrclib:2').title, 'Música 2');
-  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).version, 1);
+  assert.equal(JSON.parse(storage.getItem(STORAGE_KEY)).version, 2); // versão 2: com os repertórios por estilo
 });
 
 test('salvar de novo a mesma música atualiza em vez de duplicar', () => {

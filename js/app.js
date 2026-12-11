@@ -8,7 +8,8 @@ import { createSearch, errorMessage } from './search.js';
 import { createStage } from './stage.js';
 import { LIMITS, SYNC_STEPS, loadSettings, saveSettings, applySettings, clamp, snap, effectiveReduceMotion } from './settings.js';
 import { $, $$, toast, announce, isEditable, decimal } from './ui.js';
-import { createRepertoire, keyForLrclib, newPastedKey, STORAGE_KEY as REPERTOIRE_KEY } from './repertoire.js';
+import { createRepertoire, keyForLrclib, newPastedKey, GERAL_ID, STORAGE_KEY as REPERTOIRE_KEY } from './repertoire.js';
+import { createRepertoriosUI, isRepHash } from './repertorios-ui.js';
 import { formatOffset, formatStep } from './lrc.js';
 import { setupInstall } from './install.js';
 import { ARTIST } from './config.js';
@@ -28,6 +29,7 @@ const views = {
   search: $('#search-view'),
   stage: $('#stage-view'),
   area: $('#area-view'),
+  rep: $('#rep-view'),
 };
 
 // Ícones do HTML novo: <span data-icon="nome"> vira o desenho.
@@ -88,6 +90,7 @@ function songFromTrack(track) {
     raw: { syncedLyrics: track.syncedLyrics ?? null, plainLyrics: track.plainLyrics ?? null },
     offset: saved?.offset ?? 0,
     mode: saved?.mode ?? null,
+    tom: saved?.tom || '',
     credit: 'Letras: LRCLIB',
   };
 }
@@ -108,20 +111,26 @@ function songFromEntry(entry) {
     raw: { syncedLyrics: entry.syncedLyrics, plainLyrics: entry.plainLyrics },
     offset: entry.offset ?? 0,
     mode: entry.mode ?? null,
-    credit: entry.source === 'colada' ? 'Letra colada por você' : 'Letras: LRCLIB',
+    tom: entry.tom || '',
+    credit: entry.source === 'colada' ? 'Letra colada por você' : entry.edited ? 'Letras: LRCLIB (editada por você)' : 'Letras: LRCLIB',
   };
 }
 
 const hashFor = (song) => (song.source === 'lrclib' && song.id ? `#/musica/${song.id}` : '#/colada');
 
-/** Abre uma música do repertório. */
-function openEntry(key, { push = true, replace = false } = {}) {
+/** Repertório em que a música aberta está "tocando": anterior/próxima andam dentro dele. */
+let playList = GERAL_ID;
+const playListFor = (key) => (playList !== GERAL_ID && repertoire.positionIn(playList, key) ? playList : GERAL_ID);
+
+/** Abre uma música do repertório (list: em qual repertório ela foi aberta). */
+function openEntry(key, { push = true, replace = false, list } = {}) {
   const entry = repertoire.get(key);
   const song = entry && songFromEntry(entry);
   if (!song) {
     toast('Não consegui abrir essa música do repertório.');
     return false;
   }
+  if (list !== undefined) playList = list && repertoire.positionIn(list, key) ? list : GERAL_ID;
   if (replace) history.replaceState({ stage: true }, '', hashFor(song));
   showStage(song, { hash: hashFor(song), push: push && !replace });
   return true;
@@ -129,9 +138,11 @@ function openEntry(key, { push = true, replace = false } = {}) {
 
 /** A cantora escolheu um resultado: busca a letra completa em /api/get/{id}. */
 async function openTrack(track, button) {
-  // Sem internet, mas a música está salva: abre a cópia do aparelho.
-  if (navigator.onLine === false && repertoire.has(keyForLrclib(track.id))) {
-    openEntry(keyForLrclib(track.id));
+  playList = GERAL_ID;
+  // Sem internet, ou a letra salva foi editada por ela: abre a cópia do aparelho.
+  const saved = repertoire.get(keyForLrclib(track.id));
+  if (saved && (navigator.onLine === false || saved.edited)) {
+    openEntry(saved.key, { list: GERAL_ID });
     return;
   }
   openController?.abort();
@@ -195,27 +206,39 @@ function askPersistentStorage() {
   navigator.storage.persist().catch(() => {});
 }
 
-function addToRepertoire(entry) {
+function addToRepertoire(entry, listIds = []) {
   const result = repertoire.add(entry);
   if (!result.ok) {
     toast('Não deu para salvar: o armazenamento deste aparelho está cheio ou bloqueado.', 4000);
     return false;
   }
+  if (listIds.length) repertoire.setMemberships(entry.key, [...new Set([...repertoire.listsOf(entry.key), ...listIds])]);
   askPersistentStorage();
+  const names = repertoire.listsOf(entry.key).map((id) => repertoire.getList(id).name);
   toast(
     result.added
-      ? `“${entry.title}” salva no repertório (nº ${repertoire.position(entry.key)}). Abre mesmo sem internet.`
+      ? `“${entry.title}” salva ${names.length ? `em ${names.join(', ')} e no Geral` : 'no Repertório Geral'}. Abre mesmo sem internet.`
       : `“${entry.title}” já estava no repertório.`,
-    3000,
+    3500,
   );
   return true;
+}
+
+/** Salvar música nova: pergunta em quais repertórios por estilo ela entra (o Geral é automático). */
+async function saveWithLists(entry) {
+  let ids = [];
+  if (repertoire.lists().length) {
+    ids = await repUI.pickLists({ title: 'Salvar música', songTitle: entry.title, submitLabel: 'Salvar' });
+    if (ids === null) return false;
+  }
+  return addToRepertoire(entry, ids);
 }
 
 /** Botão "Salvar" de um resultado da busca: pega a letra completa (/api/get/{id}) e guarda. */
 async function saveTrack(track, button) {
   const key = keyForLrclib(track.id);
   if (repertoire.has(key)) {
-    toast(`“${track.title}” já está no repertório. Para tirar, use Remover na lista.`, 3000);
+    repUI.chooseListsFor(key); // já salva: escolhe os repertórios dela
     return;
   }
   button.setAttribute('aria-busy', 'true');
@@ -232,7 +255,7 @@ async function saveTrack(track, button) {
     toast('Essa versão não tem letra para salvar.');
     return;
   }
-  addToRepertoire(entryFromSong(song));
+  await saveWithLists(entryFromSong(song));
 }
 
 /* ------------------------------- colar a letra ------------------------------ */
@@ -330,12 +353,21 @@ const stage = createStage(stageEl, {
   },
 });
 
+/** Endereço de onde o palco foi aberto (para o botão voltar dizer para onde vai). */
+let stageFrom = '';
+
 function showStage(song, { hash, push = true }) {
   currentSong = song;
   closeSettings({ returnFocus: false });
+  if (push) stageFrom = location.hash;
   views.search.hidden = true;
   views.area.hidden = true;
+  views.rep.hidden = true;
   views.stage.hidden = false;
+  $('#btn-back .ctrl-label').textContent = isRepHash(stageFrom) ? 'Voltar' : 'Início';
+  $('#btn-back').setAttribute('aria-label', isRepHash(stageFrom) ? 'Voltar para o repertório' : 'Voltar para o início');
+  $('#stage-tom').hidden = !song.tom;
+  $('#stage-tom-value').textContent = song.tom || '';
 
   // Faixa com o nome da música e quem canta (sempre visível no palco)
   $('#stage-title').textContent = song.title;
@@ -364,15 +396,19 @@ function showStage(song, { hash, push = true }) {
   announce(`${song.title}. ${stage.mode === 'synced' ? 'Aperte Iniciar quando a música começar.' : 'Aperte Rolar para a letra subir sozinha.'}`);
 }
 
+/** Sai do palco e volta para a tela de onde veio (início, repertório ou Minha estrada). */
 function showSearch() {
   if (views.stage.hidden) return;
+  const key = currentSong?.key ?? null;
   setFocusMode(false, { quiet: true });
   stage.unload();
   closeSettings({ returnFocus: false });
   views.stage.hidden = true;
-  views.search.hidden = false;
   document.title = `${ARTIST.name} · Letra Palco`;
   releaseWakeLock();
+  if (isRepHash()) return routeRep({ focusKey: key });
+  if (isAreaHash()) return routeArea();
+  views.search.hidden = false;
   search.focus();
 }
 
@@ -405,12 +441,6 @@ const btnNextSong = $('#btn-next-song');
 const btnPrevSong = $('#btn-prev-song');
 const songNav = $('#song-nav');
 
-/** Música anterior no repertório (ou null). */
-function previousEntry(key) {
-  const list = repertoire.list();
-  const i = list.findIndex((e) => e.key === key);
-  return i > 0 ? list[i - 1] : null;
-}
 
 /** Atualiza Salvar, a posição (2/8) e os botões anterior/próxima. */
 function updateSongButtons() {
@@ -418,15 +448,19 @@ function updateSongButtons() {
   const saved = repertoire.has(currentSong.key);
   btnSave.dataset.saved = String(saved);
   btnSave.querySelector('.save-label').textContent = saved ? 'Salva' : 'Salvar';
-  btnSave.setAttribute('aria-label', saved ? 'Salva no repertório' : 'Salvar no repertório');
+  btnSave.setAttribute('aria-label', saved ? 'Salva no repertório. Escolher repertórios' : 'Salvar no repertório');
 
   // A navegação aparece quando a música aberta faz parte do repertório.
   songNav.hidden = !saved;
   if (!saved) return;
-  const pos = repertoire.position(currentSong.key);
-  const total = repertoire.size;
-  const prev = previousEntry(currentSong.key);
-  const next = repertoire.next(currentSong.key);
+  const ctx = playListFor(currentSong.key);
+  const listName = repertoire.getList(ctx).name;
+  const pos = repertoire.positionIn(ctx, currentSong.key);
+  const total = repertoire.sizeOf(ctx);
+  const prev = repertoire.prevIn(ctx, currentSong.key);
+  const next = repertoire.nextIn(ctx, currentSong.key);
+  songNav.setAttribute('aria-label', `Repertório: ${listName}`);
+  songNav.title = listName;
 
   const posEl = $('#song-pos');
   posEl.textContent = '';
@@ -435,7 +469,7 @@ function updateSongButtons() {
   visible.textContent = `${pos}/${total}`;
   const spoken = document.createElement('span');
   spoken.className = 'sr-only';
-  spoken.textContent = `Música ${pos} de ${total} do repertório`;
+  spoken.textContent = `Música ${pos} de ${total} em ${listName}`;
   posEl.append(visible, spoken);
 
   btnPrevSong.disabled = !prev;
@@ -448,10 +482,10 @@ function updateSongButtons() {
 btnSave.addEventListener('click', () => {
   if (!currentSong) return;
   if (repertoire.has(currentSong.key)) {
-    toast('Esta música já está no repertório.');
+    repUI.chooseListsFor(currentSong.key); // já salva: escolhe em quais repertórios ela fica
     return;
   }
-  addToRepertoire(entryFromSong({ ...currentSong, offset: stage.offset, mode: stage.mode }));
+  saveWithLists(entryFromSong({ ...currentSong, offset: stage.offset, mode: stage.mode }));
 });
 
 /**
@@ -465,7 +499,8 @@ function goToSong(dir) {
     toast('Salve esta música no repertório para navegar entre as músicas.');
     return;
   }
-  const target = dir > 0 ? repertoire.next(currentSong.key) : previousEntry(currentSong.key);
+  const ctx = playListFor(currentSong.key);
+  const target = dir > 0 ? repertoire.nextIn(ctx, currentSong.key) : repertoire.prevIn(ctx, currentSong.key);
   if (!target) {
     toast(dir > 0 ? 'Esta é a última música do repertório.' : 'Esta é a primeira música do repertório.');
     return;
@@ -1018,158 +1053,24 @@ document.addEventListener('keyup', (e) => {
   }
 });
 
-/* --------------------------------- repertório --------------------------------- */
+/* --------------------------------- repertórios --------------------------------- */
 
-const setlistEl = {
-  section: $('#setlist'),
-  items: $('#setlist-items'),
-  empty: $('#setlist-empty'),
-  count: $('#setlist-count'),
-  edit: $('#setlist-edit'),
-  start: $('#setlist-start'),
-};
-
-/** "Editar" mostra subir/descer/remover; fora dele a lista fica limpa (e sem toque acidental no show). */
-function setEditing(on) {
-  setlistEl.section.classList.toggle('is-editing', on);
-  setlistEl.edit.setAttribute('aria-pressed', String(on));
-  setlistEl.edit.textContent = on ? 'Concluir' : 'Editar';
-}
-setlistEl.edit.addEventListener('click', () => {
-  const on = setlistEl.edit.getAttribute('aria-pressed') !== 'true';
-  setEditing(on);
-  announce(on ? 'Editando o repertório: use subir, descer e remover.' : 'Edição concluída.');
-});
-// "Começar o show": abre a 1ª música do repertório.
-setlistEl.start.addEventListener('click', () => {
-  const first = repertoire.list()[0];
-  if (first) openEntry(first.key);
-});
-const removeTimers = new Map();
-
-const ICONS = {
-  up: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5.2 19.4 12.6 18 14l-5-5v10.8h-2V9l-5 5-1.4-1.4L12 5.2Z" fill="currentColor"/></svg>',
-  down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 18.8 4.6 11.4 6 10l5 5V4.2h2V15l5-5 1.4 1.4-7.4 7.4Z" fill="currentColor"/></svg>',
-  remove: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6l1 1h4v2H4V4h4l1-1Zm-3 5h12l-1 13H7L6 8Zm3 2v9h2v-9H9Zm4 0v9h2v-9h-2Z" fill="currentColor"/></svg>',
-};
-
-function makeButton(className, role, label, html, text) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = className;
-  b.dataset.role = role;
-  b.setAttribute('aria-label', label);
-  b.innerHTML = html; // ícones fixos do próprio app
-  if (text) {
-    const span = document.createElement('span');
-    span.className = 'set-btn-text';
-    span.textContent = text;
-    b.append(span);
-  }
-  return b;
-}
-
-/** Desenha a lista "Meu repertório" (na ordem do show). */
-function renderSetlist() {
-  const list = repertoire.list();
-  const active = document.activeElement;
-  const focusKey = active?.closest?.('.set-item')?.dataset.key;
-  const focusRole = active?.dataset?.role;
-
-  setlistEl.items.textContent = '';
-  setlistEl.empty.hidden = list.length > 0;
-  setlistEl.count.textContent = list.length === 0 ? '' : list.length === 1 ? '1 música' : `${list.length} músicas`;
-  setlistEl.edit.hidden = list.length === 0;
-  setlistEl.start.hidden = list.length === 0;
-  if (list.length === 0) setEditing(false);
-
-  list.forEach((entry, i) => {
-    const li = document.createElement('li');
-    li.className = 'set-item';
-    li.dataset.key = entry.key;
-
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.className = 'set-open';
-    open.dataset.role = 'open';
-    const num = document.createElement('span');
-    num.className = 'set-num';
-    num.setAttribute('aria-hidden', 'true');
-    num.textContent = String(i + 1);
-    const text = document.createElement('span');
-    text.className = 'set-text';
-    const title = document.createElement('span');
-    title.className = 'set-title';
-    title.textContent = entry.title;
-    const sub = document.createElement('span');
-    sub.className = 'set-sub';
-    const kind = entry.source === 'colada' ? 'colada' : entry.syncedLyrics ? 'sincronizada' : 'só texto';
-    const parts = [entry.artist, kind];
-    if (entry.offset) parts.push(`sincronia ${formatOffset(entry.offset)}`);
-    if (entry.mode === 'scroll' && entry.syncedLyrics) parts.push('rolagem livre');
-    sub.textContent = parts.filter(Boolean).join(' · ');
-    text.append(title, sub);
-    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    chevron.setAttribute('viewBox', '0 0 24 24');
-    chevron.setAttribute('aria-hidden', 'true');
-    chevron.classList.add('set-chevron');
-    chevron.innerHTML = '<path d="M8.6 19.4 16 12 8.6 4.6 10 3.2l8.8 8.8-8.8 8.8-1.4-1.4Z" fill="currentColor"/>';
-    open.append(num, text, chevron);
-    open.addEventListener('click', () => openEntry(entry.key));
-
-    const actions = document.createElement('div');
-    actions.className = 'set-actions';
-    const up = makeButton('ctrl', 'up', `Subir “${entry.title}” no repertório`, ICONS.up);
-    up.disabled = i === 0;
-    up.addEventListener('click', () => repertoire.move(entry.key, -1));
-    const down = makeButton('ctrl', 'down', `Descer “${entry.title}” no repertório`, ICONS.down);
-    down.disabled = i === list.length - 1;
-    down.addEventListener('click', () => repertoire.move(entry.key, 1));
-    const remove = makeButton('ctrl set-remove', 'remove', `Remover “${entry.title}” do repertório`, ICONS.remove, 'Remover');
-    remove.addEventListener('click', () => confirmRemove(entry, remove));
-    actions.append(up, down, remove);
-
-    li.append(open, actions);
-    setlistEl.items.append(li);
-  });
-
-  // Depois de subir/descer, o foco continua no mesmo botão da mesma música.
-  if (focusKey && focusRole) {
-    const li = [...setlistEl.items.children].find((n) => n.dataset.key === focusKey);
-    const target = li?.querySelector(`[data-role="${focusRole}"]:not([disabled])`) ?? li?.querySelector('[data-role="open"]');
-    target?.focus();
-  }
-}
-
-/** Remover pede um segundo toque (evita apagar sem querer no meio do show). */
-function confirmRemove(entry, button) {
-  if (button.dataset.confirm === 'true') {
-    clearTimeout(removeTimers.get(entry.key));
-    removeTimers.delete(entry.key);
-    if (repertoire.remove(entry.key)) {
-      toast(`“${entry.title}” saiu do repertório.`);
-      const first = setlistEl.items.querySelector('[data-role="open"]');
-      if (first) first.focus();
-      else search.focus();
-    }
-    return;
-  }
-  button.dataset.confirm = 'true';
-  button.querySelector('.set-btn-text').textContent = 'Confirmar';
-  button.setAttribute('aria-label', `Confirmar: remover “${entry.title}” do repertório`);
-  announce('Toque de novo para confirmar a remoção.');
-  removeTimers.set(
-    entry.key,
+const repUI = createRepertoriosUI({
+  repertoire,
+  openSong: (key, listId) => openEntry(key, { list: listId }),
+  // "Buscar música nova" de dentro de um repertório: vai para a busca da tela inicial.
+  goSearch: () => {
+    if (location.hash) location.hash = '#/';
+    else routeRep();
     setTimeout(() => {
-      button.dataset.confirm = 'false';
-      button.querySelector('.set-btn-text').textContent = 'Remover';
-      button.setAttribute('aria-label', `Remover “${entry.title}” do repertório`);
-    }, 4000),
-  );
-}
+      search.focus();
+      $('#search-input').scrollIntoView?.({ block: 'center' });
+    }, 0);
+  },
+  reducedMotion: () => effectiveReduceMotion(settings),
+});
 
 repertoire.subscribe(() => {
-  renderSetlist();
   search.refreshSaved();
   updateSongButtons();
 });
@@ -1177,7 +1078,6 @@ repertoire.subscribe(() => {
 window.addEventListener('storage', (e) => {
   if (e.key === REPERTOIRE_KEY) repertoire.reload();
 });
-renderSetlist();
 
 /* ------------------------------ sem internet ------------------------------ */
 
@@ -1278,6 +1178,7 @@ async function routeArea({ focus = true } = {}) {
   if (!on) {
     if (!views.area.hidden) {
       views.area.hidden = true;
+      if (isRepHash()) return;
       views.search.hidden = false;
       document.title = `${ARTIST.name} · Letra Palco`;
       $('#estrada-title').scrollIntoView?.({ block: 'center' });
@@ -1289,6 +1190,7 @@ async function routeArea({ focus = true } = {}) {
   if (!isAreaHash() || !views.stage.hidden) return;
   const wasHidden = views.area.hidden;
   views.search.hidden = true;
+  views.rep.hidden = true;
   views.area.hidden = false;
   estrada.render(location.hash);
   if (focus) {
@@ -1301,6 +1203,39 @@ async function routeArea({ focus = true } = {}) {
   }
   if (wasHidden) announce(`${document.title.split(' · ')[0]}.`);
 }
+/** Mostra a biblioteca de repertórios (#/repertorios) ou a página de um (#/repertorios/modao). */
+function routeRep({ focus = true, focusKey = null } = {}) {
+  const on = isRepHash() && views.stage.hidden;
+  if (!on) {
+    if (views.rep.hidden) return;
+    const fromList = repUI.currentListId;
+    const toHome = !isAreaHash();
+    const swap = () => {
+      views.rep.hidden = true;
+      if (!toHome) return;
+      views.search.hidden = false;
+      document.title = `${ARTIST.name} · Letra Palco`;
+      if (fromList) repUI.markRailCard(fromList); // o disco volta para o cartão da tela inicial
+    };
+    repUI.transition(swap).then(() => {
+      if (!toHome) return;
+      const card = (fromList && $(`#rep-rail .sleeve[data-id="${fromList}"] .sleeve-link`)) || $('#rep-ver-todos');
+      card?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
+      $('#rep-home').scrollIntoView?.({ block: 'center' });
+      card?.focus({ preventScroll: true });
+    });
+    return;
+  }
+  // Já está desenhada (ex.: o "voltar" do palco chega aqui duas vezes: popstate e hashchange).
+  if (!views.rep.hidden && repUI.currentHash === location.hash) return;
+  const swap = () => {
+    views.search.hidden = true;
+    views.area.hidden = true;
+    views.rep.hidden = false;
+  };
+  repUI.render(location.hash, { focus, focusKey, animate: !focusKey, before: swap });
+}
+
 estradaReady.then(({ estrada }) => updateEstradaCard(estrada)).catch(() => {
   $('#estrada').hidden = true; // sem armazenamento no aparelho: esconde a área em vez de quebrar
 });
@@ -1346,6 +1281,7 @@ async function openFromHash() {
   const m = /^#\/musica\/(\d+)$/.exec(location.hash);
   if (!m) {
     if (isAreaHash()) routeArea({ focus: false });
+    else if (isRepHash()) routeRep({ focus: false });
     else if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     return;
   }
@@ -1369,6 +1305,7 @@ openFromHash();
 // Se alguém trocar o endereço à mão (ou colar um link) com o site já aberto.
 window.addEventListener('hashchange', () => {
   routeArea();
+  routeRep();
   const m = /^#\/musica\/(\d+)$/.exec(location.hash);
   if (!m) return;
   if (!views.stage.hidden && String(currentSong?.id) === m[1]) return; // já está aberta
@@ -1376,4 +1313,4 @@ window.addEventListener('hashchange', () => {
 });
 
 // Exposto só para os testes automáticos e para diagnóstico no console.
-window.__letraPalco = { stage, settings, api, repertoire, estradaReady };
+window.__letraPalco = { stage, settings, api, repertoire, repUI, estradaReady };

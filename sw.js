@@ -9,7 +9,7 @@
  *
  * Ao publicar uma versão nova, troque VERSION para limpar a cópia antiga.
  */
-const VERSION = '2026-12-10h';
+const VERSION = '2026-12-11a';
 const CACHE = `letra-palco-${VERSION}`;
 
 const SHELL = [
@@ -34,6 +34,7 @@ const SHELL = [
   'js/nuvem-ui.js',
   'js/phrases.js',
   'js/repertoire.js',
+  'js/repertorios-ui.js',
   'js/search.js',
   'js/settings.js',
   'js/stage.js',
