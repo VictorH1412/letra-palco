@@ -862,7 +862,12 @@ def main():
       check("foto com texto alternativo", page.get_attribute(".artist-photo", "alt") == "Amanda Lopes cantando ao microfone")
       check("logo com texto alternativo", page.get_attribute(".artist-logo", "alt") == "Amanda Lopes")
       greeting = page.inner_text("#greeting")
-      check("saudação para a Amanda conforme a hora", re.match(r"^(Bom dia|Boa tarde|Boa noite), Amanda$", greeting) is not None, greeting)
+      check("saudação sertaneja para a Amanda", "Amanda" in greeting and "{" not in greeting, greeting)
+      greetings = {greeting}
+      for _ in range(5):
+          page.reload()
+          greetings.add(page.inner_text("#greeting"))
+      check("a cada vez que abre, uma saudação diferente (6 aberturas, 6 frases)", len(greetings) == 6, " | ".join(greetings))
       check("Instagram @lopesamand_ no rodapé", page.get_attribute(".instagram", "href") == "https://www.instagram.com/lopesamand_/")
       check("ícone do app é o monograma dela", page.evaluate("fetch('icons/icon-192.png').then(r => r.ok)"))
       font = page.evaluate("document.fonts.load('italic 600 32px \"Cormorant Garamond\"').then(f => f.length > 0)")

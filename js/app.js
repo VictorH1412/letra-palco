@@ -19,6 +19,7 @@ import { createEstrada } from './estrada.js';
 import { formatMoney } from './financeiro.js';
 import { createCloud } from './nuvem.js';
 import { setupCloudUI } from './nuvem-ui.js';
+import { nextGreeting, fillGreeting } from './saudacoes.js';
 
 /* ------------------------------- estado geral ------------------------------ */
 
@@ -1117,11 +1118,15 @@ setupInstall(
 
 /* --------------------------- identidade da artista --------------------------- */
 
-/** "Bom dia / Boa tarde / Boa noite, Amanda" conforme a hora do aparelho. */
+/** Uma saudação sertaneja diferente a cada vez que o site abre ("Hoje a giripoca vai piar, Amanda?"). */
 function greet() {
-  const h = new Date().getHours();
-  const part = h >= 5 && h < 12 ? 'Bom dia' : h >= 12 && h < 18 ? 'Boa tarde' : 'Boa noite';
-  $('#greeting').textContent = `${part}, ${ARTIST.firstName}`;
+  let template = '{hora}, {nome}!';
+  try {
+    template = nextGreeting();
+  } catch {
+    /* sem armazenamento: fica o bom dia / boa tarde / boa noite */
+  }
+  $('#greeting').textContent = fillGreeting(template, { name: ARTIST.firstName });
 }
 greet();
 

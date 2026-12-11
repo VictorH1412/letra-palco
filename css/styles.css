@@ -1042,6 +1042,7 @@ kbd {
   font-size: clamp(1.55rem, 4vw, 2.05rem);
   line-height: 1.1;
   color: var(--accent);
+  text-wrap: balance;
 }
 .hero .search { text-align: center; }
 .hero .search-input { text-align: left; }
