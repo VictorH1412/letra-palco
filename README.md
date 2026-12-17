@@ -13,7 +13,7 @@ Site para a cantora ler a letra durante o show sem se perder. Ela digita o nome 
 Esta versão está com a cara da cantora **Amanda Lopes**, tirada da vinheta dela:
 
 - **Abertura:** o logo AL acende quando o app abre (uma vez por sessão; um toque pula; não aparece com "menos movimento").
-- **Tela inicial:** foto no anel dourado, logo AL + AMANDA LOPES, saudação "Bom dia / Boa tarde / Boa noite, Amanda" e o Instagram **@lopesamand_** no rodapé.
+- **Tela inicial:** foto no anel dourado, logo AL + AMANDA LOPES, saudação "Bom dia / Boa tarde / Boa noite, Amanda" e o Instagram **@amandalopescantora_** no rodapé.
 - **Cores:** o preto `#070709` e os dourados `#F5D77F` / `#D4AF37` / `#996515` da identidade dela. A linha atual usa um dourado mais vivo (`#E8BE4F`, contraste 11,4:1), para ler bem no palco.
 - **Detalhes:** as barrinhas de "ondas sonoras" da vinheta viram a barra de progresso da música, a estrela da linha do logo enfeita os títulos e o monograma AL é o ícone do app.
 

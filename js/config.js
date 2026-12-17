@@ -19,7 +19,7 @@ export const LRCLIB_CLIENT = `${APP_NAME} v${APP_VERSION} (${APP_URL})`;
 export const ARTIST = Object.freeze({
   name: 'Amanda Lopes',
   firstName: 'Amanda',
-  instagram: 'lopesamand_',
+  instagram: 'amandalopescantora_',
 });
 
 /** Endereço da API aberta do LRCLIB (não precisa de chave). */

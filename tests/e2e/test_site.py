@@ -868,7 +868,7 @@ def main():
           page.reload()
           greetings.add(page.inner_text("#greeting"))
       check("a cada vez que abre, uma saudação diferente (6 aberturas, 6 frases)", len(greetings) == 6, " | ".join(greetings))
-      check("Instagram @lopesamand_ no rodapé", page.get_attribute(".instagram", "href") == "https://www.instagram.com/lopesamand_/")
+      check("Instagram @amandalopescantora_ no rodapé", page.get_attribute(".instagram", "href") == "https://www.instagram.com/amandalopescantora_/" and page.inner_text(".instagram") == "@amandalopescantora_")
       check("ícone do app é o monograma dela", page.evaluate("fetch('icons/icon-192.png').then(r => r.ok)"))
       font = page.evaluate("document.fonts.load('italic 600 32px \"Cormorant Garamond\"').then(f => f.length > 0)")
       check("fonte serifada da saudação carregada", font)
