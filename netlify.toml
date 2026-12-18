@@ -4,6 +4,8 @@
   command = "node tools/build.mjs"
   publish = "dist"
   functions = "netlify/functions"
+  # Só publica quando o app muda (cada publicação gasta 15 créditos do plano grátis).
+  ignore = "bash ./tools/precisa-publicar.sh"
 
 [[headers]]
   for = "/*"

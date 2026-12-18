@@ -60,6 +60,8 @@ O mesmo código gera dois sites. Quem decide é a variável `LETRA_EDICAO` do si
 
 O que muda na edição padrão fica em `edicoes/padrao/`: `arquivos/` (ex.: `js/edicao.js`, ícones, manifest) sobrescreve os do site, e `blocos/*.html` troca os trechos de `index.html` marcados com `<!-- edicao:nome -->`. A edição da Amanda sai idêntica ao repositório (há teste para isso).
 
+**Créditos da Netlify (plano grátis: 300 por mês; cada publicação gasta 15):** antes de montar, a Netlify roda `tools/precisa-publicar.sh`. Ele pula a publicação quando só mudaram testes, documentação (`*.md`) ou arquivos da outra edição (`edicoes/` e `painel/` não republicam o site da Amanda; `brand/` e `js/edicao.js` não republicam o padrão). Na dúvida (primeira publicação, cache perdido, publicação manual), publica. Para não publicar um envio de propósito, coloque `[skip netlify]` na mensagem do commit.
+
 Para testar a padrão no computador: `node tools/build.mjs padrao dist-padrao` e `node tests/e2e/serve_edicao.mjs dist-padrao 8790` (as funções rodam com armazenamento em memória).
 
 ### Códigos de acesso (edição padrão)
