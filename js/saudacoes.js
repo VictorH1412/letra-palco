@@ -35,6 +35,34 @@ export const SAUDACOES = [
   'Sô, hoje vai ser bonito, {nome}!',
 ];
 
+/** As mesmas frases, sem nome (edição padrão, usada por qualquer cantor). */
+export const SAUDACOES_SEM_NOME = [
+  'Hoje a giripoca vai piar?',
+  '{hora}! Bora pro palco?',
+  'Bora soltar a voz?',
+  'Ê trem bão! Hoje tem show?',
+  'Hoje tem modão?',
+  'Prepara o coração que hoje tem sofrência!',
+  'Hoje o povo vai cantar junto!',
+  'Uai, bora pro palco?',
+  'Hoje o bicho vai pegar!',
+  'Segura, peão! Hoje tem show!',
+  'Arreda que a voz chegou!',
+  'Hoje o chão vai tremer!',
+  'É hoje que o povo chora no refrão?',
+  'Bão demais da conta! Bora?',
+  'Chama o violeiro que hoje tem show!',
+  'Aquece a garganta que a moda é boa!',
+  'Hoje é dia de lavar a alma!',
+  'Hoje a sanfona vai chorar!',
+  'Tá com a moda na ponta da língua?',
+  'Que a sofrência seja das boas!',
+  'Hoje o modão vai ecoar longe!',
+  'Pega o microfone e vem!',
+  'Esse palco é seu!',
+  'Sô, hoje vai ser bonito!',
+];
+
 /** "Bom dia" (5h–11h), "Boa tarde" (12h–17h) ou "Boa noite". */
 function partOfDay(hour) {
   if (hour >= 5 && hour < 12) return 'Bom dia';
@@ -59,11 +87,11 @@ function shuffle(list, random) {
  * Próxima frase (ainda com {nome}/{hora}). Guarda no aparelho o que falta mostrar.
  * @param {{storage?: {getItem(k:string):string|null, setItem(k:string,v:string):void}, random?: ()=>number, list?: string[]}} [o]
  */
-export function nextGreeting({ storage = globalThis.localStorage, random = Math.random, list = SAUDACOES } = {}) {
+export function nextGreeting({ storage = globalThis.localStorage, random = Math.random, list = SAUDACOES, key = STORAGE_KEY } = {}) {
   const valid = (i) => Number.isInteger(i) && i >= 0 && i < list.length;
   let saved = null;
   try {
-    saved = JSON.parse(storage?.getItem(STORAGE_KEY) || 'null');
+    saved = JSON.parse(storage?.getItem(key) || 'null');
   } catch {
     saved = null;
   }
@@ -77,7 +105,7 @@ export function nextGreeting({ storage = globalThis.localStorage, random = Math.
   }
   const index = bag.shift();
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify({ bag, last: index }));
+    storage?.setItem(key, JSON.stringify({ bag, last: index }));
   } catch {
     /* sem armazenamento: só não lembra a ordem */
   }

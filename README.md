@@ -46,6 +46,31 @@ Para usar com outra artista, troque `ARTIST` em `js/config.js` e os arquivos de 
 
 Os atalhos podem ser desligados em **Ajustes**.
 
+## Duas edições: a da Amanda e a padrão (por assinatura)
+
+O mesmo código gera dois sites. Quem decide é a variável `LETRA_EDICAO` do site na Netlify; o `tools/build.mjs` monta a pasta `dist/` antes de publicar.
+
+| | Amanda (`amandalopes-oficial.netlify.app`) | Padrão (`letrapalco.netlify.app`) |
+|---|---|---|
+| `LETRA_EDICAO` | vazia | `padrao` |
+| Foto, logo e Instagram | da Amanda | nenhum (disco do Letra Palco) |
+| Busca de letras (LRCLIB) | sim | não: o cantor cola a própria letra |
+| Código de acesso | não | sim, com 7 dias de teste grátis |
+| Músicas de exemplo | não | 3, com letras escritas para o app |
+
+O que muda na edição padrão fica em `edicoes/padrao/`: `arquivos/` (ex.: `js/edicao.js`, ícones, manifest) sobrescreve os do site, e `blocos/*.html` troca os trechos de `index.html` marcados com `<!-- edicao:nome -->`. A edição da Amanda sai idêntica ao repositório (há teste para isso).
+
+Para testar a padrão no computador: `node tools/build.mjs padrao dist-padrao` e `node tests/e2e/serve_edicao.mjs dist-padrao 8790` (as funções rodam com armazenamento em memória).
+
+### Códigos de acesso (edição padrão)
+
+- **Painel:** `letrapalco.netlify.app/painel/`, com a chave do painel. A Netlify guarda só o SHA-256 da chave, na variável `LETRA_ADMIN_HASH` (sem ela, o painel fica desligado).
+- **Novo cliente:** nome, WhatsApp (opcional) e validade: *Assinatura (até eu cancelar)* ou 1, 3, 6 e 12 meses. O painel mostra o código e monta a mensagem pronta (copiar ou abrir no WhatsApp).
+- **Cada código vale em até 3 aparelhos.** "Liberar aparelhos" zera a contagem (ex.: o cantor trocou de tablet).
+- **Cancelar / Reativar / +1 mês:** o app confere quando tem internet (no máximo a cada 6 horas).
+- **No app:** 7 dias de teste a partir da primeira vez que abre. Com data de vencimento, funciona até a data + 7 dias de tolerância. Sem data, precisa conferir online pelo menos a cada 30 dias. Nunca trava no meio de uma música: espera sair do palco. Se o servidor estiver fora do ar, ninguém é bloqueado por isso.
+- Link de assinatura e WhatsApp de atendimento: `buyUrl` e `whatsapp` em `edicoes/padrao/arquivos/js/edicao.js` (vazios, os botões não aparecem).
+
 ## Repertórios por estilo
 
 Na tela inicial, em **Repertórios**, ficam os cartões (cada um é um disco na capa, com o ícone do estilo). **Ver todos** abre a biblioteca.

@@ -2017,3 +2017,52 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
   .chip-input:checked + .pick-chip, .add-item[aria-pressed="true"] { outline: 3px solid Highlight; }
 }
 @media (max-width: 420px) { .wide-label { display: none; } }
+
+/* ============================ EDIÇÃO PADRÃO (assinatura) ============================
+   Sem foto e sem nome de artista: o disco do Letra Palco no lugar, botões de
+   "Nova música" e "Buscar no repertório", aviso do teste grátis e ativação. */
+.brand-disc { width: 30px; height: 30px; color: var(--accent); flex: none; }
+.marca { display: grid; place-items: center; padding: 4px 0 0; }
+.record--marca {
+  width: clamp(132px, 24vw, 200px);
+  box-shadow:
+    0 0 0 10px rgba(212, 175, 55, 0.05),
+    0 0 0 22px rgba(212, 175, 55, 0.03),
+    0 0 70px rgba(212, 175, 55, 0.18),
+    0 14px 28px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1px rgba(245, 215, 127, 0.16);
+}
+.record--marca .record-label svg { width: 58%; height: 58%; }
+.home-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.home-actions .btn { min-height: 60px; font-size: 1.15rem; }
+.home-actions .btn svg { width: 24px; height: 24px; }
+
+/* Aviso do teste grátis / vencimento, no topo da tela inicial */
+.licenca-aviso {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 10px 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--hairline-gold);
+  background: var(--card);
+}
+.licenca-aviso svg { width: 22px; height: 22px; color: var(--accent); flex: none; }
+.licenca-aviso-texto { flex: 1 1 200px; font-weight: 600; }
+.licenca-rodape { color: var(--text-muted); }
+.link-btn {
+  display: inline; min-height: 0; padding: 0; border: 0; background: none;
+  color: var(--accent); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+
+/* Janela de ativação */
+.licenca-dialog { width: min(520px, calc(100vw - 24px)); }
+.licenca-form { justify-items: stretch; text-align: left; }
+.licenca-form h2 {
+  font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 600;
+  font-size: clamp(1.9rem, 6vw, 2.4rem); line-height: 1.05; color: var(--champagne);
+}
+.record--licenca { width: 92px; justify-self: center; margin: 4px 0 2px; }
+.licenca-input { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.licenca-input::placeholder { letter-spacing: 0.08em; font-weight: 400; }
+.licenca-contato { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.licenca-contato .btn svg { width: 20px; height: 20px; }
+.stage-disc { display: block; width: 28px; height: 28px; color: var(--accent); opacity: 0.85; }

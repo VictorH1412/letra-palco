@@ -262,7 +262,7 @@ export function createRepertoire(storage = defaultStorage()) {
     add(entry) {
       const clean = {
         key: entry.key,
-        source: entry.source === 'colada' ? 'colada' : 'lrclib',
+        source: entry.source === 'colada' || entry.source === 'exemplo' ? entry.source : 'lrclib',
         lrclibId: entry.lrclibId ?? null,
         title: String(entry.title || 'Sem título'),
         artist: String(entry.artist || ''),

@@ -3,3 +3,5 @@ tests/e2e/screens/
 .vercel/
 .netlify/
 __pycache__/
+dist/
+dist-*/

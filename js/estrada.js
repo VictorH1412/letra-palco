@@ -14,6 +14,7 @@ import { fold } from './store.js';
 import { parseMoney, formatMoney, moneyInput, showMoney, periodRange, financeSummary, monthlyProfit, showsIn } from './financeiro.js';
 import { UFS, mapStats, showDateLabel } from './lugares.js';
 import { loadGeo, loadCities, drawMap } from './mapa.js';
+import { WHO } from './config.js';
 
 const placeLabel = (p) => (p ? `${p.name} · ${p.city}/${p.uf}` : '');
 
@@ -235,7 +236,7 @@ export function createEstrada({ store }) {
       const geo = await loadGeo();
       if (!cityIndex) cityIndex = await loadCities();
       const cities = mapStats(store.data, cityIndex).byCity.filter((c) => Number.isFinite(c.lat));
-      fill(box, drawMap(geo, cities, { fit: cities.length ? 'pontos' : 'brasil', title: 'Mapa das cidades onde a Amanda cantou', desc: cities.length ? `Cidades: ${cities.map((c) => `${c.city}/${c.uf}`).join(', ')}.` : 'Nenhum lugar cadastrado ainda.' }));
+      fill(box, drawMap(geo, cities, { fit: cities.length ? 'pontos' : 'brasil', title: `Mapa das cidades onde ${WHO} cantou`, desc: cities.length ? `Cidades: ${cities.map((c) => `${c.city}/${c.uf}`).join(', ')}.` : 'Nenhum lugar cadastrado ainda.' }));
     } catch {
       fill(box, h('p', { class: 'hint', text: 'Não consegui abrir o mapa agora.' }));
     }
@@ -277,7 +278,7 @@ export function createEstrada({ store }) {
               ),
             ),
           )
-        : empty('pin', h('strong', { text: 'Nenhum lugar cadastrado ainda.' }), ' Cadastre os lugares onde a Amanda canta: nome, cidade e estado.'),
+        : empty('pin', h('strong', { text: 'Nenhum lugar cadastrado ainda.' }), ` Cadastre os lugares onde ${WHO} canta: nome, cidade e estado.`),
     );
     if (places.length) renderMap(mapBox);
     return 'Lugares';

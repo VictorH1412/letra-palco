@@ -361,3 +361,27 @@ test('formatos de tempo', () => {
   assert.equal(parseSongTime('abc'), undefined);
   assert.ok(TONS.includes('G') && TONS.includes('F#m') && TONS.includes('Bb'));
 });
+
+/* ------------------------------------------------------- exemplos */
+
+test('exemplos (edição padrão): entram uma vez, em estilos, e podem ser apagados', async () => {
+  const { seedExamples, EXEMPLOS } = await import('../js/exemplos.js');
+  const storage = memoryStorage();
+  const rep = createRepertoire(storage);
+  assert.equal(seedExamples(rep, storage), true);
+  assert.equal(rep.size, 3);
+  assert.equal(rep.get('exemplo:estrada-de-terra').source, 'exemplo');
+  assert.deepEqual(rep.listsOf('exemplo:estrada-de-terra'), ['sertanejo', 'animadas']);
+  assert.ok(EXEMPLOS.every((e) => e.syncedLyrics.startsWith('[00:04.00]')));
+  rep.remove('exemplo:estrada-de-terra');
+  assert.equal(seedExamples(rep, storage), false, 'não volta depois de apagar');
+  assert.equal(rep.size, 2);
+});
+
+test('exemplos não entram se a pessoa já tem músicas', async () => {
+  const { seedExamples } = await import('../js/exemplos.js');
+  const storage = memoryStorage();
+  const rep = withSongs(1, storage);
+  assert.equal(seedExamples(rep, storage), false);
+  assert.equal(rep.size, 1);
+});

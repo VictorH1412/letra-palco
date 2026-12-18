@@ -12,15 +12,18 @@ import { createRepertoire, keyForLrclib, newPastedKey, GERAL_ID, STORAGE_KEY as 
 import { createRepertoriosUI, isRepHash } from './repertorios-ui.js';
 import { formatOffset, formatStep } from './lrc.js';
 import { setupInstall } from './install.js';
-import { ARTIST } from './config.js';
+import { ARTIST, EDITION, HOME_TITLE } from './config.js';
 import { icon } from './icons.js';
 import { createStore, createBrowserAdapter } from './store.js';
 import { createEstrada } from './estrada.js';
 import { formatMoney } from './financeiro.js';
 import { createCloud } from './nuvem.js';
 import { setupCloudUI } from './nuvem-ui.js';
-import { nextGreeting, fillGreeting } from './saudacoes.js';
+import { nextGreeting, fillGreeting, SAUDACOES_SEM_NOME, STORAGE_KEY as GREETING_KEY } from './saudacoes.js';
 import { createPlayed, STORAGE_KEY as PLAYED_KEY } from './tocadas.js';
+import { createLicense } from './licenca.js';
+import { setupLicenseUI } from './licenca-ui.js';
+import { seedExamples } from './exemplos.js';
 
 /* ------------------------------- estado geral ------------------------------ */
 
@@ -44,6 +47,8 @@ let openController = null;
 const repertoire = createRepertoire();
 /** Músicas já tocadas no show de hoje (marcadas ao apertar Iniciar). */
 const played = createPlayed();
+// Edição padrão: na primeira vez, o repertório vem com músicas de exemplo.
+if (EDITION.demo) seedExamples(repertoire);
 
 const api = createLrclibClient({
   onWait: (ms) => search.setStatus(`O LRCLIB está ocupado. Tentando de novo em ${Math.ceil(ms / 1000)} s…`, 'loading'),
@@ -51,7 +56,15 @@ const api = createLrclibClient({
 
 /* ---------------------------------- busca --------------------------------- */
 
-const search = createSearch({
+/** Edição sem busca de letras (o cantor cola a letra): a "busca" vira só o botão Nova música. */
+const noSearch = {
+  setStatus() {},
+  refreshSaved() {},
+  focus: () => $('#open-paste')?.focus(),
+  query: '',
+};
+
+const search = !EDITION.lyricsSearch ? noSearch : createSearch({
   api,
   el: {
     form: $('#search-form'),
@@ -116,7 +129,7 @@ function songFromEntry(entry) {
     offset: entry.offset ?? 0,
     mode: entry.mode ?? null,
     tom: entry.tom || '',
-    credit: entry.source === 'colada' ? 'Letra colada por você' : entry.edited ? 'Letras: LRCLIB (editada por você)' : 'Letras: LRCLIB',
+    credit: entry.source === 'colada' ? 'Letra colada por você' : entry.source === 'exemplo' ? 'Letra de exemplo do Letra Palco' : entry.edited ? 'Letras: LRCLIB (editada por você)' : 'Letras: LRCLIB',
   };
 }
 
@@ -412,8 +425,9 @@ function showSearch() {
   stage.unload();
   closeSettings({ returnFocus: false });
   views.stage.hidden = true;
-  document.title = `${ARTIST.name} · Letra Palco`;
+  document.title = HOME_TITLE;
   releaseWakeLock();
+  licUI?.resume();
   if (isRepHash()) return routeRep({ focusKey: key });
   if (isAreaHash()) return routeArea();
   views.search.hidden = false;
@@ -1067,8 +1081,14 @@ const repUI = createRepertoriosUI({
   repertoire,
   openSong: (key, listId) => openEntry(key, { list: listId }),
   played,
-  // "Buscar música nova" de dentro de um repertório: vai para a busca da tela inicial.
+  lyricsSearch: EDITION.lyricsSearch,
+  // "Buscar música nova" de dentro de um repertório: vai para a busca da tela inicial
+  // (na edição sem busca, abre direto a janela de colar a letra).
   goSearch: () => {
+    if (!EDITION.lyricsSearch) {
+      $('#open-paste').click();
+      return;
+    }
     if (location.hash) location.hash = '#/';
     else routeRep();
     setTimeout(() => {
@@ -1129,13 +1149,14 @@ setupInstall(
 
 /** Uma saudação sertaneja diferente a cada vez que o site abre ("Hoje a giripoca vai piar, Amanda?"). */
 function greet() {
-  let template = '{hora}, {nome}!';
+  const named = Boolean(ARTIST.firstName);
+  let template = named ? '{hora}, {nome}!' : '{hora}!';
   try {
-    template = nextGreeting();
+    template = named ? nextGreeting() : nextGreeting({ list: SAUDACOES_SEM_NOME, key: `${GREETING_KEY}:sem-nome` });
   } catch {
     /* sem armazenamento: fica o bom dia / boa tarde / boa noite */
   }
-  $('#greeting').textContent = fillGreeting(template, { name: ARTIST.firstName });
+  $('#greeting').textContent = fillGreeting(template, { name: ARTIST.firstName || '' });
 }
 greet();
 
@@ -1194,7 +1215,7 @@ async function routeArea({ focus = true } = {}) {
       views.area.hidden = true;
       if (isRepHash()) return;
       views.search.hidden = false;
-      document.title = `${ARTIST.name} · Letra Palco`;
+      document.title = HOME_TITLE;
       $('#estrada-title').scrollIntoView?.({ block: 'center' });
       $('#go-shows').focus({ preventScroll: true });
     }
@@ -1228,7 +1249,7 @@ function routeRep({ focus = true, focusKey = null } = {}) {
       views.rep.hidden = true;
       if (!toHome) return;
       views.search.hidden = false;
-      document.title = `${ARTIST.name} · Letra Palco`;
+      document.title = HOME_TITLE;
       if (fromList) repUI.markRailCard(fromList); // o disco volta para o cartão da tela inicial
     };
     repUI.transition(swap).then(() => {
@@ -1302,6 +1323,10 @@ async function openFromHash() {
   history.replaceState(null, '', location.pathname + location.search);
   // Está no repertório? Abre a cópia do aparelho, sem depender da internet.
   if (repertoire.has(keyForLrclib(m[1])) && openEntry(keyForLrclib(m[1]))) return;
+  if (!EDITION.lyricsSearch) {
+    toast('Essa música não está neste aparelho.');
+    return;
+  }
   search.setStatus('Abrindo a letra…', 'loading');
   try {
     const track = await api.getLyrics(m[1]);
@@ -1313,6 +1338,23 @@ async function openFromHash() {
     search.setStatus(errorMessage(error), 'error');
   }
 }
+
+/* ---------------------- acesso (edição padrão, por assinatura) --------------------- */
+
+const licUI = EDITION.license
+  ? setupLicenseUI({
+      license: createLicense({
+        storage: localStorage,
+        fetch: (...args) => fetch(...args),
+        trialDays: EDITION.trialDays,
+        graceDays: EDITION.graceDays,
+        offlineDays: EDITION.offlineDays,
+      }),
+      edition: EDITION,
+      // Nunca trava no meio de uma música: espera sair do palco.
+      canInterrupt: () => views.stage.hidden,
+    })
+  : null;
 
 openFromHash();
 
@@ -1327,4 +1369,4 @@ window.addEventListener('hashchange', () => {
 });
 
 // Exposto só para os testes automáticos e para diagnóstico no console.
-window.__letraPalco = { stage, settings, api, repertoire, repUI, played, estradaReady };
+window.__letraPalco = { stage, settings, api, repertoire, repUI, played, licUI, estradaReady };

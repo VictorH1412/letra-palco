@@ -1,6 +1,8 @@
-# Netlify: site estático na raiz + função opcional /api/lrclib (netlify/functions/lrclib.mjs)
+# Netlify: monta o site em dist/ (tools/build.mjs) + funções em netlify/functions.
+# Edição: variável LETRA_EDICAO no site da Netlify (vazia = Amanda; "padrao" = assinatura).
 [build]
-  publish = "."
+  command = "node tools/build.mjs"
+  publish = "dist"
   functions = "netlify/functions"
 
 [[headers]]

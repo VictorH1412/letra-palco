@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark" data-motion="full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Painel · Letra Palco</title>
+  <meta name="theme-color" content="#070709">
+  <link rel="icon" href="../icons/favicon-64.png" type="image/png">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="painel.css">
+  <script type="module" src="painel.js"></script>
+</head>
+<body>
+  <main class="painel">
+    <header class="painel-top">
+      <h1 class="painel-titulo">Painel do Letra Palco</h1>
+      <button type="button" id="sair" class="btn btn-quiet btn-sm" hidden>Sair</button>
+    </header>
+
+    <!-- Entrar com a chave do painel -->
+    <form id="login" class="painel-card painel-login" novalidate>
+      <label for="chave">Chave do painel</label>
+      <input id="chave" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="off">
+      <p id="login-erro" class="field-error" aria-live="assertive"></p>
+      <button type="submit" class="btn btn-primary">Entrar</button>
+    </form>
+
+    <div id="app" class="painel-app" hidden>
+      <p id="resumo" class="painel-resumo" role="status"></p>
+
+      <!-- Novo cliente -->
+      <form id="novo-form" class="painel-card" novalidate>
+        <h2>Novo cliente</h2>
+        <div class="painel-campos">
+          <div class="field">
+            <label for="novo-nome">Nome</label>
+            <input id="novo-nome" type="text" autocomplete="off" maxlength="80">
+          </div>
+          <div class="field">
+            <label for="novo-contato">WhatsApp <span class="optional">(opcional)</span></label>
+            <input id="novo-contato" type="tel" inputmode="tel" autocomplete="off" maxlength="40" placeholder="14 99999-0000">
+          </div>
+          <div class="field">
+            <label for="novo-validade">Validade</label>
+            <select id="novo-validade">
+              <option value="sem">Assinatura (até eu cancelar)</option>
+              <option value="1">1 mês</option>
+              <option value="3">3 meses</option>
+              <option value="6">6 meses</option>
+              <option value="12">12 meses</option>
+            </select>
+          </div>
+        </div>
+        <p id="novo-erro" class="field-error" aria-live="assertive"></p>
+        <button type="submit" class="btn btn-primary">Criar código</button>
+      </form>
+
+      <section id="criado" class="painel-card painel-criado" aria-live="polite" hidden></section>
+
+      <section class="painel-lista-wrap" aria-labelledby="clientes-titulo">
+        <div class="painel-lista-topo">
+          <h2 id="clientes-titulo">Clientes</h2>
+          <label for="busca" class="sr-only">Buscar cliente</label>
+          <input id="busca" type="search" placeholder="Buscar cliente ou código" autocomplete="off">
+        </div>
+        <ul id="lista" class="painel-lista"></ul>
+        <p id="vazio" class="painel-vazio" hidden>Nenhum cliente ainda. Crie o primeiro código acima.</p>
+      </section>
+    </div>
+
+    <p id="aviso" class="painel-aviso" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,80 @@
+/* Painel do Letra Palco: códigos de acesso dos clientes. Usa as cores e botões de css/styles.css. */
+.painel {
+  width: min(880px, 100%);
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px 48px;
+  display: grid;
+  gap: 18px;
+}
+.painel-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; }
+.painel-titulo {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(2rem, 7vw, 2.8rem);
+  line-height: 1;
+  color: var(--champagne);
+}
+.painel-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.painel-card h2 { font-size: 1.3rem; font-weight: 800; }
+.painel-card input, .painel-card select, #busca {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 1.1rem;
+}
+.painel-card label { font-weight: 700; }
+.painel-login { max-width: 460px; }
+.painel-campos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.painel-resumo { color: var(--text-muted); font-weight: 600; }
+.painel-criado { border-color: var(--hairline-gold); }
+.painel-codigo {
+  font-size: clamp(1.4rem, 6vw, 2rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.painel-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.painel-lista-wrap { display: grid; gap: 12px; }
+.painel-lista-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.painel-lista-topo h2 { font-size: 1.3rem; font-weight: 800; }
+#busca { max-width: 320px; border-radius: 999px; border-width: 1px; }
+.painel-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cliente {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.cliente.is-cancelado { border-style: dashed; }
+.cliente-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.cliente-nome { font-size: 1.2rem; font-weight: 800; }
+.cliente-codigo { font-weight: 700; letter-spacing: 0.04em; color: var(--champagne); font-variant-numeric: tabular-nums; }
+.cliente-info { color: var(--text-muted); font-size: 0.98rem; }
+.pill {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  border: 1px solid var(--border);
+}
+.pill.is-ativo { background-image: var(--gold-grad); background-color: var(--accent-bg); color: var(--accent-ink); border-color: var(--accent-bg); }
+.pill.is-vencido, .pill.is-cancelado { color: var(--danger); border-color: currentColor; }
+.painel-vazio, .painel-aviso { color: var(--text-muted); }
+.painel-aviso:empty { display: none; }

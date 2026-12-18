@@ -65,10 +65,33 @@ const field = (label, control, hint) =>
  * @param {ReturnType<import('./repertoire.js').createRepertoire>} o.repertoire
  * @param {(key:string, listId:string)=>void} o.openSong     abre a música no palco, navegando dentro do repertório
  * @param {(listId:string)=>void} o.goSearch               vai para a busca (salvar música nova neste repertório)
+ * @param {boolean} [o.lyricsSearch]  a edição busca letras na internet? (não: o cantor cola a letra)
  * @param {()=>boolean} o.reducedMotion
  * @param {ReturnType<import('./tocadas.js').createPlayed>} o.played  músicas já tocadas no show de hoje
  */
-export function createRepertoriosUI({ repertoire, openSong, goSearch, played, reducedMotion = () => false }) {
+export function createRepertoriosUI({ repertoire, openSong, goSearch, played, reducedMotion = () => false, lyricsSearch = true }) {
+  /** Textos de "música nova": buscar no LRCLIB ou colar a letra, conforme a edição. */
+  const NEW = lyricsSearch
+    ? {
+        icon: 'search',
+        label: 'Buscar música nova',
+        geral: 'Buscar música',
+        notFound: 'Toque em Buscar música nova para procurar no LRCLIB.',
+        noSongs: 'Você ainda não salvou nenhuma música. Busque uma e toque em Salvar: ela entra neste repertório.',
+        geralEmpty: 'Busque uma música na tela inicial e toque em Salvar. Ela fica guardada neste aparelho e abre mesmo sem internet.',
+        listEmpty: 'Escolha entre as músicas que você já salvou, ou busque uma nova.',
+        listEmptyNone: 'Busque uma música e toque em Salvar: ela entra aqui e no Repertório Geral.',
+      }
+    : {
+        icon: 'plus',
+        label: 'Colar letra nova',
+        geral: 'Nova música',
+        notFound: 'Toque em Colar letra nova para adicionar.',
+        noSongs: 'Você ainda não tem músicas. Toque em Colar letra nova: ela entra neste repertório.',
+        geralEmpty: 'Toque em Nova música e cole a letra. Ela fica guardada neste aparelho e abre mesmo sem internet.',
+        listEmpty: 'Escolha entre as músicas que você já tem, ou cole uma letra nova.',
+        listEmptyNone: 'Toque em Adicionar músicas e cole a letra: ela entra aqui e no Repertório Geral.',
+      };
   const view = $('#rep-view');
   const content = $('#rep-content');
   const rail = $('#rep-rail');
@@ -473,13 +496,13 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, played, re
         if (!li.hidden) shown++;
       }
       nothing.hidden = shown > 0;
-      nothing.textContent = `Nenhuma música salva com “${search.value.trim()}”. Toque em Buscar música nova para procurar no LRCLIB.`;
+      nothing.textContent = `Nenhuma música salva com “${search.value.trim()}”. ${NEW.notFound}`;
     });
     updateCount();
 
     const body = all.length
       ? [h('div', { class: 'field' }, h('label', { htmlFor: 'add-search', class: 'sr-only', text: 'Buscar nas músicas salvas' }), search), counter, items, nothing]
-      : [h('p', { class: 'hint', text: 'Você ainda não salvou nenhuma música. Busque uma e toque em Salvar: ela entra neste repertório.' })];
+      : [h('p', { class: 'hint', text: NEW.noSongs })];
 
     dialog.classList.add('dialog-wide');
     fill(
@@ -493,7 +516,7 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, played, re
         h(
           'div',
           { class: 'dialog-actions' },
-          btn({ icon: 'search', label: 'Buscar música nova', className: 'btn btn-secondary', onclick: () => (dialog.close(), startPending(listId)) }),
+          btn({ icon: NEW.icon, label: NEW.label, className: 'btn btn-secondary', onclick: () => (dialog.close(), startPending(listId)) }),
           btn({ label: 'Concluir', className: 'btn btn-primary', onclick: () => dialog.close() }),
         ),
       ),
@@ -721,7 +744,7 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, played, re
           s.artist ? h('span', { class: 'song-artist', text: s.artist }) : null,
           tom,
           time ? h('span', { class: 'song-time', text: time }) : null,
-          s.source === 'colada' ? h('span', { class: 'song-kind', text: 'colada' }) : !s.syncedLyrics ? h('span', { class: 'song-kind', text: 'só texto' }) : null,
+          s.source === 'colada' || s.source === 'exemplo' ? h('span', { class: 'song-kind', text: s.source }) : !s.syncedLyrics ? h('span', { class: 'song-kind', text: 'só texto' }) : null,
           s.offset ? h('span', { class: 'song-kind', text: `sincronia ${formatOffset(s.offset)}` }) : null,
           s.mode === 'scroll' && s.syncedLyrics ? h('span', { class: 'song-kind', text: 'rolagem livre' }) : null,
         ),
@@ -784,8 +807,8 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, played, re
 
     const start = btn({ icon: 'play', label: 'Começar o show', className: 'btn btn-primary rep-start', hidden: songs.length === 0, onclick: () => openSong(songs[0].key, id) });
     const add = btn({
-      icon: geral ? 'search' : 'plus',
-      label: geral ? 'Buscar música' : 'Adicionar músicas',
+      icon: geral ? NEW.icon : 'plus',
+      label: geral ? NEW.geral : 'Adicionar músicas',
       className: 'btn btn-secondary rep-add',
       onclick: () => (geral ? startPending(GERAL_ID) : addSongsDialog(id)),
     });
@@ -825,15 +848,15 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, played, re
           { class: 'rep-empty' },
           record('disco', 'record--ghost'),
           h('h2', { class: 'rep-empty-title', text: 'Nenhuma música salva ainda' }),
-          h('p', { text: 'Busque uma música na tela inicial e toque em Salvar. Ela fica guardada neste aparelho e abre mesmo sem internet.' }),
-          btn({ icon: 'search', label: 'Buscar música', className: 'btn btn-primary', onclick: () => startPending(GERAL_ID) }),
+          h('p', { text: NEW.geralEmpty }),
+          btn({ icon: NEW.icon, label: NEW.geral, className: 'btn btn-primary', onclick: () => startPending(GERAL_ID) }),
         )
       : h(
           'div',
           { class: 'rep-empty' },
           record(list.icon, 'record--ghost'),
           h('h2', { class: 'rep-empty-title', text: `${list.name} ainda está vazio` }),
-          h('p', { text: repertoire.size ? 'Escolha entre as músicas que você já salvou, ou busque uma nova.' : 'Busque uma música e toque em Salvar: ela entra aqui e no Repertório Geral.' }),
+          h('p', { text: repertoire.size ? NEW.listEmpty : NEW.listEmptyNone }),
           btn({ icon: 'plus', label: 'Adicionar músicas', className: 'btn btn-primary', onclick: () => (repertoire.size ? addSongsDialog(id) : startPending(id)) }),
         );
 
