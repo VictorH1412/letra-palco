@@ -24,6 +24,7 @@ import { createPlayed, STORAGE_KEY as PLAYED_KEY } from './tocadas.js';
 import { createLicense } from './licenca.js';
 import { setupLicenseUI } from './licenca-ui.js';
 import { seedExamples } from './exemplos.js';
+import { RATES, formatRate, normalizeRate } from './velocidade.js';
 
 /* ------------------------------- estado geral ------------------------------ */
 
@@ -107,6 +108,7 @@ function songFromTrack(track) {
     raw: { syncedLyrics: track.syncedLyrics ?? null, plainLyrics: track.plainLyrics ?? null },
     offset: saved?.offset ?? 0,
     mode: saved?.mode ?? null,
+    rate: normalizeRate(saved?.rate),
     tom: saved?.tom || '',
     credit: 'Letras: LRCLIB',
   };
@@ -128,6 +130,7 @@ function songFromEntry(entry) {
     raw: { syncedLyrics: entry.syncedLyrics, plainLyrics: entry.plainLyrics },
     offset: entry.offset ?? 0,
     mode: entry.mode ?? null,
+    rate: normalizeRate(entry.rate),
     tom: entry.tom || '',
     credit: entry.source === 'colada' ? 'Letra colada por você' : entry.source === 'exemplo' ? 'Letra de exemplo do Letra Palco' : entry.edited ? 'Letras: LRCLIB (editada por você)' : 'Letras: LRCLIB',
   };
@@ -212,6 +215,7 @@ function entryFromSong(song) {
     plainLyrics: song.raw?.plainLyrics ?? null,
     offset: song.offset ?? 0,
     mode: song.mode ?? null,
+    rate: normalizeRate(song.rate),
   };
 }
 
@@ -324,6 +328,7 @@ paste.form.addEventListener('submit', (e) => {
       raw: synced ? { syncedLyrics: text, plainLyrics: null } : { syncedLyrics: null, plainLyrics: text },
       offset: 0,
       mode: null,
+      rate: 1,
       credit: 'Letra colada por você',
     },
     { hash: '#/colada' },
@@ -372,6 +377,12 @@ const stage = createStage(stageEl, {
     currentSong.mode = mode;
     if (repertoire.has(currentSong.key)) repertoire.update(currentSong.key, { mode });
   },
+  onRateChange: (rate) => {
+    syncRateUi();
+    if (!currentSong) return;
+    currentSong.rate = rate;
+    if (repertoire.has(currentSong.key)) repertoire.update(currentSong.key, { rate });
+  },
 });
 
 /** Endereço de onde o palco foi aberto (para o botão voltar dizer para onde vai). */
@@ -402,11 +413,12 @@ function showStage(song, { hash, push = true }) {
   // "No tempo da gravação" só existe se a letra tiver tempos.
   $('#mode-synced').disabled = !song.synced;
   $('#mode-hint').textContent = song.synced
-    ? 'Use a rolagem livre se a banda tocar num andamento diferente da gravação.'
+    ? 'Se a banda tocar mais rápido ou mais devagar que a gravação, mude a velocidade da letra (por exemplo, 1,25×) ou use a rolagem livre.'
     : 'Esta letra não tem tempos: ela rola na velocidade que você escolher.';
 
   observeLayout();
   stage.load(song);
+  syncRateUi();
   syncModeRadios();
   updateSongButtons();
   syncFocusControls();
@@ -507,7 +519,7 @@ btnSave.addEventListener('click', () => {
     repUI.chooseListsFor(currentSong.key); // já salva: escolhe em quais repertórios ela fica
     return;
   }
-  saveWithLists(entryFromSong({ ...currentSong, offset: stage.offset, mode: stage.mode }));
+  saveWithLists(entryFromSong({ ...currentSong, offset: stage.offset, mode: stage.mode, rate: stage.rate }));
 });
 
 /**
@@ -561,6 +573,36 @@ stepSelect.addEventListener('change', () => {
   announce(`Passo do ajuste: ${formatStep(value)}`);
 });
 updateSyncButtons();
+
+/**
+ * Velocidade da letra (0,75× a 1,5×): o seletor da barra de baixo e o da tela cheia.
+ * Escolhida com o dedo/mouse, o seletor solta o foco: assim o pedal (PageDown) e o
+ * Espaço voltam a mexer na letra, e não na velocidade.
+ */
+const rateSelects = [$('#rate'), $('#fc-rate')];
+for (const sel of rateSelects) {
+  sel.replaceChildren(...RATES.map((r) => new Option(formatRate(r), String(r))));
+  let byPointer = false;
+  sel.addEventListener('pointerdown', () => {
+    byPointer = true;
+  });
+  sel.addEventListener('keydown', () => {
+    byPointer = false;
+  });
+  sel.addEventListener('change', () => {
+    stage.setRate(Number(sel.value));
+    toast(`Velocidade da letra: ${formatRate(stage.rate)}`);
+    if (byPointer) sel.blur();
+    byPointer = false;
+  });
+}
+function syncRateUi() {
+  for (const sel of rateSelects) {
+    sel.value = String(stage.rate);
+    sel.dataset.changed = String(stage.rate !== 1);
+  }
+}
+
 $('#btn-slower').addEventListener('click', () => stage.changeSpeed(-1));
 $('#btn-faster').addEventListener('click', () => stage.changeSpeed(1));
 stageEl.followBtn.addEventListener('click', () => stage.resumeFollow());
@@ -842,6 +884,7 @@ function syncFocusControls() {
 
   focusEl.minus.querySelector('.fc-amount').textContent = synced ? `−${formatStep(settings.syncStep)}` : '− vel.';
   focusEl.plus.querySelector('.fc-amount').textContent = synced ? `+${formatStep(settings.syncStep)}` : '+ vel.';
+  $('#fc-rate-group').hidden = !synced;
   focusEl.minus.querySelector('.fc-why').textContent = synced ? ' (atrasar a letra)' : ' (rolar mais devagar)';
   focusEl.plus.querySelector('.fc-why').textContent = synced ? ' (adiantar a letra)' : ' (rolar mais rápido)';
 
@@ -882,6 +925,7 @@ function setFocusMode(on, { fromBrowser = false, quiet = false } = {}) {
   } else {
     clearTimeout(focusHideTimer);
     delete views.stage.dataset.fc;
+    delete views.stage.dataset.fcGuard;
     if (!fromBrowser) exitBrowserFullscreen();
     focusUsesApi = false;
     if (!quiet && !views.stage.hidden) {
@@ -915,12 +959,21 @@ $('#fc-font-up').addEventListener('click', () => setFontSize(settings.fontSize +
 new MutationObserver(() => syncFocusControls()).observe(stageEl.playBtn, { attributes: true, attributeFilter: ['data-running'] });
 new MutationObserver(() => syncFocusControls()).observe(stageEl.scrollBtn, { attributes: true, attributeFilter: ['data-running'] });
 
-// Controles escondidos: o primeiro toque só mostra os controles (não pula de linha nem aperta botão).
+// Controles escondidos: o primeiro toque só mostra os controles (não pula de linha, não aperta
+// botão nem abre a lista de velocidades). Por um instante os controles não respondem ao toque:
+// o navegador confere o que está embaixo do dedo de novo quando o toque termina.
+let focusGuardTimer = 0;
+const FOCUS_GUARD_MS = 400;
 views.stage.addEventListener(
   'pointerdown',
   (e) => {
     if (!focusMode) return;
-    if (views.stage.dataset.fc === 'hidden' && e.target.closest('.line, .fc-btn')) focusSwallowClick = true;
+    if (views.stage.dataset.fc === 'hidden') {
+      if (e.target.closest('.line, .fc-btn, .fc-select')) focusSwallowClick = true;
+      views.stage.dataset.fcGuard = '';
+      clearTimeout(focusGuardTimer);
+      focusGuardTimer = setTimeout(() => delete views.stage.dataset.fcGuard, FOCUS_GUARD_MS);
+    }
     showFocusControls();
   },
   true,

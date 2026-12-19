@@ -10,6 +10,7 @@
  * O armazenamento pode ser trocado (injeção), o que permite testar no Node.
  */
 import { looksLikeLRC, parseLRC } from './lrc.js';
+import { normalizeRate } from './velocidade.js';
 
 export const STORAGE_KEY = 'letra-palco:repertorio:v1';
 export const GERAL_ID = 'geral';
@@ -271,6 +272,7 @@ export function createRepertoire(storage = defaultStorage()) {
         plainLyrics: typeof entry.plainLyrics === 'string' && entry.plainLyrics.trim() ? entry.plainLyrics : null,
         offset: Number.isFinite(entry.offset) ? entry.offset : 0,
         mode: entry.mode === 'scroll' || entry.mode === 'synced' ? entry.mode : null,
+        rate: normalizeRate(entry.rate),
         savedAt: entry.savedAt ?? new Date().toISOString(),
       };
       if (typeof entry.tom === 'string' && (entry.tom === '' || TOM_RE.test(entry.tom))) clean.tom = entry.tom;
@@ -299,13 +301,14 @@ export function createRepertoire(storage = defaultStorage()) {
       return songs ? commit({ ...state, songs }) : false;
     },
 
-    /** Atualiza só a sincronia e o modo de leitura (ex.: { offset: 0.5 } ou { mode: 'scroll' }). */
+    /** Atualiza só a sincronia, o modo de leitura e a velocidade (ex.: { offset: 0.5 }, { mode: 'scroll' }, { rate: 1.25 }). */
     update(key, patch) {
       const i = indexOf(key);
       if (i === -1) return false;
       const allowed = {};
       if (Number.isFinite(patch.offset)) allowed.offset = patch.offset;
       if (patch.mode === 'scroll' || patch.mode === 'synced') allowed.mode = patch.mode;
+      if (typeof patch.rate === 'number' && Number.isFinite(patch.rate)) allowed.rate = normalizeRate(patch.rate);
       return commit({ ...state, songs: state.songs.map((s, j) => (j === i ? { ...s, ...allowed } : s)) });
     },
 

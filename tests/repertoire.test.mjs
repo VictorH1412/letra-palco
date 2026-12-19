@@ -86,6 +86,21 @@ test('lembra o ajuste de sincronia e o modo de cada música', () => {
   assert.equal(saved.title, 'Música 1', 'update só mexe em offset e mode');
 });
 
+test('lembra a velocidade da letra de cada música', () => {
+  const storage = memoryStorage();
+  const rep = createRepertoire(storage);
+  rep.add(song(1));
+  assert.equal(rep.get('lrclib:1').rate, 1, 'sem escolher: 1×');
+  rep.add({ ...song(2), rate: 1.25 });
+  assert.equal(rep.get('lrclib:2').rate, 1.25, 'salvar já com 1,25×');
+  rep.update('lrclib:1', { rate: 1.5 });
+  assert.equal(createRepertoire(storage).get('lrclib:1').rate, 1.5, 'continua depois de recarregar');
+  rep.update('lrclib:1', { rate: 'rápido' });
+  assert.equal(rep.get('lrclib:1').rate, 1.5, 'valor inválido é ignorado');
+  rep.add({ ...song(3), rate: 42 });
+  assert.equal(rep.get('lrclib:3').rate, 1, 'fora das opções vira 1×');
+});
+
 test('letra colada também pode ser salva', () => {
   const rep = createRepertoire(memoryStorage());
   const key = newPastedKey(1765000000000, 0.5);

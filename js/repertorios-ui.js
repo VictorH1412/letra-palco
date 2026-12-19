@@ -13,6 +13,7 @@ import { h, btn, fill, plural, confirmAction } from './dom.js';
 import { icon } from './icons.js';
 import { fold } from './store.js';
 import { formatOffset } from './lrc.js';
+import { formatRate } from './velocidade.js';
 import { GERAL_ID, LIST_ICONS, LIMITS, TONS, listDuration, formatTotalTime, formatSongTime, parseSongTime } from './repertoire.js';
 
 export const REP_RE = /^#\/repertorios(?:\/([a-z0-9-]+))?\/?$/;
@@ -746,6 +747,7 @@ export function createRepertoriosUI({ repertoire, openSong, goSearch, played, re
           time ? h('span', { class: 'song-time', text: time }) : null,
           s.source === 'colada' || s.source === 'exemplo' ? h('span', { class: 'song-kind', text: s.source }) : !s.syncedLyrics ? h('span', { class: 'song-kind', text: 'só texto' }) : null,
           s.offset ? h('span', { class: 'song-kind', text: `sincronia ${formatOffset(s.offset)}` }) : null,
+          s.rate && s.rate !== 1 ? h('span', { class: 'song-kind', text: `velocidade ${formatRate(s.rate)}` }) : null,
           s.mode === 'scroll' && s.syncedLyrics ? h('span', { class: 'song-kind', text: 'rolagem livre' }) : null,
         ),
         s.notes ? h('span', { class: 'song-notes', text: s.notes }) : null,

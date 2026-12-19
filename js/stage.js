@@ -4,6 +4,8 @@
  * Dois jeitos de a letra andar:
  *  - 'synced' (no tempo da gravação): um cronômetro diz qual linha está valendo.
  *    Como o site não toca áudio, a cantora aperta Iniciar quando a música começa.
+ *    Se ela canta mais rápido (ou mais devagar) que a gravação, a letra anda em
+ *    outra velocidade (1,25×, 0,9×...), guardada em cada música.
  *  - 'scroll' (rolagem livre): a letra sobe sozinha numa velocidade ajustável,
  *    e pode ser arrastada à mão a qualquer momento. Usado para letras sem tempos.
  *
@@ -11,6 +13,7 @@
  * espaço para enxergar as próximas.
  */
 import { findCurrentIndex, formatTime, formatOffset, wordTimings, wordsReached } from './lrc.js';
+import { createClock, normalizeRate } from './velocidade.js';
 
 const ANCHOR = 0.38; // posição da linha atual (fração da altura da área da letra)
 const TWEEN_MS = 480; // duração da rolagem suave
@@ -21,7 +24,8 @@ const easeOutCubic = (p) => 1 - (1 - p) ** 3;
 
 /**
  * @param {object} el elementos da página
- * @param {object} hooks { announce(msg), reducedMotion(): boolean, wordMode(): boolean, onStart(), getSpeed(), setSpeed(n) }
+ * @param {object} hooks { announce(msg), reducedMotion(): boolean, wordMode(): boolean, onStart(), getSpeed(), setSpeed(n),
+ *   onOffsetChange(s), onModeChange(mode), onRateChange(rate) }
  */
 export function createStage(el, hooks) {
   const s = {
@@ -37,10 +41,8 @@ export function createStage(el, hooks) {
     wordCount: -1, // quantas palavras estão acesas nela
     tops: [], // posição (px) do topo de cada linha, para a rolagem livre
     current: -2,
-    // cronômetro
-    running: false,
-    base: 0,
-    startedAt: 0,
+    // cronômetro (com a velocidade da letra)
+    clock: createClock(),
     offset: 0,
     started: false,
     // rolagem livre
@@ -59,12 +61,11 @@ export function createStage(el, hooks) {
 
   /* ------------------------------ cronômetro ------------------------------ */
 
-  const clockTime = () => (s.running ? s.base + (performance.now() - s.startedAt) / 1000 : s.base);
-  const lyricTime = () => clockTime() + s.offset;
+  const isRunning = () => s.clock.running;
+  const lyricTime = () => s.clock.time() + s.offset;
 
   function seekLyricTime(t) {
-    s.base = t - s.offset;
-    s.startedAt = performance.now();
+    s.clock.seek(t - s.offset);
   }
 
   /* -------------------------------- desenho ------------------------------- */
@@ -234,7 +235,7 @@ export function createStage(el, hooks) {
   function pauseFollow() {
     cancelTween();
     // Com o cronômetro andando, volta sozinho depois de alguns segundos.
-    s.followPausedUntil = s.running ? performance.now() + FOLLOW_RESUME_MS : Infinity;
+    s.followPausedUntil = isRunning() ? performance.now() + FOLLOW_RESUME_MS : Infinity;
     el.followBtn.hidden = false;
     ensureLoop();
   }
@@ -265,7 +266,7 @@ export function createStage(el, hooks) {
     stepTween(now);
 
     const keepGoing =
-      s.running || s.scrolling || s.tween || (s.followPausedUntil && s.followPausedUntil !== Infinity);
+      isRunning() || s.scrolling || s.tween || (s.followPausedUntil && s.followPausedUntil !== Infinity);
     if (keepGoing && s.active) s.raf = requestAnimationFrame(loop);
     else s.lastFrame = 0;
   }
@@ -286,11 +287,12 @@ export function createStage(el, hooks) {
       el.clock.textContent = clock;
     }
 
-    // "Começa em 12 s" na introdução e "Volta em 8 s" nas pausas instrumentais.
+    // "Começa em 12 s" na introdução e "Volta em 8 s" nas pausas instrumentais
+    // (em segundos de verdade: em 1,25× a espera é menor).
     let next = null;
     const upcoming = idx + 1 < s.lines.length ? s.lines[idx + 1] : null;
     if (upcoming && (idx === -1 || s.lines[idx].text === '')) {
-      const secs = Math.ceil(upcoming.time - t);
+      const secs = Math.ceil((upcoming.time - t) / s.clock.rate - 1e-6);
       if (secs > 0) next = idx === -1 ? `Começa em ${secs} s` : `Volta em ${secs} s`;
     }
     if (next !== s.ui.next) {
@@ -371,7 +373,7 @@ export function createStage(el, hooks) {
 
   function updatePlayButton() {
     const btn = s.mode === 'synced' ? el.playBtn : el.scrollBtn;
-    const running = s.mode === 'synced' ? s.running : s.scrolling;
+    const running = s.mode === 'synced' ? isRunning() : s.scrolling;
     btn.dataset.running = String(running);
     let label;
     if (s.mode === 'synced') label = running ? 'Pausar' : s.started ? 'Continuar' : 'Iniciar';
@@ -380,16 +382,14 @@ export function createStage(el, hooks) {
   }
 
   function setRunning(on) {
-    if (on === s.running) return;
+    if (on === isRunning()) return;
     if (on) {
-      s.startedAt = performance.now();
-      s.running = true;
+      s.clock.start();
       s.started = true;
       resumeFollow();
       hooks.onStart?.();
     } else {
-      s.base = clockTime();
-      s.running = false;
+      s.clock.pause();
     }
     updatePlayButton();
     ensureLoop();
@@ -436,7 +436,11 @@ export function createStage(el, hooks) {
       return s.mode;
     },
     get running() {
-      return s.mode === 'synced' ? s.running : s.scrolling;
+      return s.mode === 'synced' ? isRunning() : s.scrolling;
+    },
+    /** Velocidade da letra sincronizada (1 = a da gravação). */
+    get rate() {
+      return s.clock.rate;
     },
     get hasSynced() {
       return s.lines.length > 0;
@@ -454,6 +458,8 @@ export function createStage(el, hooks) {
       s.song = song;
       s.lines = song.synced ?? [];
       s.offset = Number.isFinite(song.offset) ? Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, song.offset)) : 0;
+      s.clock.reset();
+      s.clock.setRate(normalizeRate(song.rate));
       s.active = true;
       this.setMode(s.lines.length && song.mode !== 'scroll' ? 'synced' : 'scroll', { silent: true });
       updateOffsetUi();
@@ -464,9 +470,8 @@ export function createStage(el, hooks) {
     setMode(mode, { silent = false } = {}) {
       const next = mode === 'synced' && s.lines.length ? 'synced' : 'scroll';
       if (!silent) hooks.onModeChange?.(next);
-      s.running = false;
+      s.clock.reset();
       s.scrolling = false;
-      s.base = 0;
       s.started = false;
       s.followPausedUntil = 0;
       s.ui = { clock: '', next: null, progress: -1 };
@@ -502,7 +507,7 @@ export function createStage(el, hooks) {
     },
 
     togglePlay() {
-      if (s.mode === 'synced') setRunning(!s.running);
+      if (s.mode === 'synced') setRunning(!isRunning());
       else setScrolling(!s.scrolling);
       hooks.announce(this.running ? (s.mode === 'synced' ? 'Tocando.' : 'Rolando.') : 'Pausado.');
     },
@@ -510,9 +515,8 @@ export function createStage(el, hooks) {
     /** Volta ao começo e para (aguardando o próximo Iniciar). */
     restart() {
       if (s.mode === 'synced') {
-        s.running = false;
+        s.clock.reset();
         s.started = false;
-        s.base = 0;
         setCurrent(-1);
         clearWords();
         resumeFollow();
@@ -535,6 +539,21 @@ export function createStage(el, hooks) {
       ensureLoop();
       hooks.onOffsetChange?.(s.offset);
       hooks.announce(`Sincronia ${formatOffset(s.offset)}`);
+    },
+
+    /**
+     * Velocidade da letra (1,25× quando ela canta mais rápido que a gravação).
+     * Não pula a letra: continua do ponto atual, só que mais rápido ou mais devagar.
+     */
+    setRate(rate) {
+      const next = normalizeRate(rate);
+      if (next === s.clock.rate) return;
+      s.clock.setRate(next);
+      if (s.mode === 'synced') {
+        updateSyncedUi(lyricTime(), s.current);
+        ensureLoop();
+      }
+      hooks.onRateChange?.(next);
     },
 
     /** Linha anterior (−1) ou próxima (+1). */
@@ -585,7 +604,7 @@ export function createStage(el, hooks) {
     /** Sai do modo palco. */
     unload() {
       s.active = false;
-      s.running = false;
+      s.clock.pause();
       s.scrolling = false;
       cancelTween();
       if (s.raf) cancelAnimationFrame(s.raf);
@@ -601,10 +620,11 @@ export function createStage(el, hooks) {
       return {
         mode: s.mode,
         current: s.current,
-        running: s.running,
+        running: isRunning(),
         scrolling: s.scrolling,
         lyricTime: lyricTime(),
         offset: s.offset,
+        rate: s.clock.rate,
         following: following(),
         speedPxPerSec: pixelsPerSecond(),
       };

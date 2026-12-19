@@ -25,11 +25,12 @@ Para usar com outra artista, troque `ARTIST` em `js/config.js` e os arquivos de 
 2. Escolha uma versão. As que têm o selo **sincronizada** andam sozinhas no tempo da gravação e aparecem primeiro.
 3. No modo palco, aperte **Iniciar** quando a música começar.
 4. Se a letra adiantar ou atrasar, use os botões **−** / **+** da sincronia. O passo do ajuste é escolhido no seletor do meio: **0,1 s, 0,25 s, 0,5 s, 1 s, 2 s ou 5 s**. Também dá para **tocar numa linha** para pular até ela.
+   - Se ela canta **mais rápido (ou mais devagar) que a gravação**, escolha a **Velocidade** da letra ao lado: **0,75×, 0,9×, 1×, 1,1×, 1,25× ou 1,5×**. A letra continua do ponto em que está, só que mais rápida; tocar numa linha continua valendo. Fora do 1× o seletor fica dourado. Na tela cheia também tem o seletor.
 5. Em **Ajustes → Animação da letra**, escolha **Linha por linha** ou **Palavra por palavra** (as palavras da linha atual acendem no ritmo da música; tecla **L**). Quando o LRC tem tempo por palavra, ele é usado; quando não tem (o mais comum), o site distribui as palavras no tempo da linha.
 6. Se a banda tocar num andamento diferente da gravação, abra **Ajustes → Rolagem livre**. A letra passa a subir numa velocidade que você controla.
 7. Não achou a música? Use **Colar a letra manualmente**. Funciona com texto comum ou com LRC (com tempos).
 8. Música do repertório: no alto do palco aparecem **‹ Anterior · 2/8 · Próxima ›**, dentro do repertório de onde ela foi aberta (Geral, Modão...). Na primeira, "Anterior" fica desativada; na última, "Próxima" fica desativada.
-9. **Modo tela cheia** (botão com as quatro setas no alto do palco; no celular, ao lado do nome da música; tecla **F**): some tudo menos a letra e o nome da música. A letra fica centralizada e ocupa a tela; embaixo ficam controles discretos (anterior, −/+ da sincronia, play, próxima, A−/A+) e no canto o botão **Sair da tela cheia**. Com a música tocando, os controles somem depois de 3 s e voltam com um toque, o mouse ou o Tab (o primeiro toque só mostra os controles, não pula de linha). Sai com **Esc**, com o botão do canto ou com o "voltar" do celular. Entrar e sair não para nem reinicia a música: mesma música, mesmo ponto da sincronia. Usa a tela cheia do navegador quando ele deixa; no Safari do iPhone, que não deixa, o modo funciona dentro da janela (para sumir com as barras do Safari, instale o app).
+9. **Modo tela cheia** (botão com as quatro setas no alto do palco; no celular, ao lado do nome da música; tecla **F**): some tudo menos a letra e o nome da música. A letra fica centralizada e ocupa a tela; embaixo ficam controles discretos (anterior, −/+ da sincronia, play, próxima, velocidade da letra, A−/A+) e no canto o botão **Sair da tela cheia**. Com a música tocando, os controles somem depois de 3 s e voltam com um toque, o mouse ou o Tab (o primeiro toque só mostra os controles, não pula de linha). Sai com **Esc**, com o botão do canto ou com o "voltar" do celular. Entrar e sair não para nem reinicia a música: mesma música, mesmo ponto da sincronia. Usa a tela cheia do navegador quando ele deixa; no Safari do iPhone, que não deixa, o modo funciona dentro da janela (para sumir com as barras do Safari, instale o app).
 
 ### Atalhos de teclado (no modo palco)
 
@@ -140,7 +141,7 @@ No show, toque em **Começar o show** (abre a 1ª música) e, ao terminar cada u
 **Importante:**
 
 - No iPad e no iPhone, o app aberto pelo ícone tem um armazenamento **separado** do Safari. Monte o repertório dentro do app aberto pelo ícone, não no Safari.
-- Cada música salva lembra o ajuste de sincronia (±0,5 s) e o modo de leitura escolhidos para ela.
+- Cada música salva lembra o ajuste de sincronia (±0,5 s), a velocidade da letra (ex.: 1,25×) e o modo de leitura escolhidos para ela.
 - O repertório fica **só naquele aparelho e naquele navegador**. Ele não vai para nenhum servidor e não passa sozinho de um aparelho para outro.
 - Apagar os dados do site nas configurações do navegador apaga o repertório. O site pede ao navegador para não apagar sozinho quando faltar espaço.
 
@@ -217,6 +218,7 @@ A tela sempre acesa depende do navegador (no iPhone, iOS 16.4 ou mais novo). Qua
 | `js/search.js` | Busca com espera de 300 ms, estados de carregando, erro e "não encontrei" |
 | `js/stage.js` | Modo palco: cronômetro, linha atual, rolagem suave, rolagem livre |
 | `js/settings.js` | Preferências (tamanho, espaçamento, tema, fonte para dislexia), guardadas só no aparelho |
+| `js/velocidade.js` | Velocidade da letra sincronizada (0,75× a 1,5×) e o cronômetro que anda nessa velocidade |
 | `js/repertoire.js` | **Meu repertório**: músicas salvas no aparelho, ordem do show, sincronia e modo de cada uma |
 | `brand/` | Logo AL + AMANDA LOPES, monograma AL e foto da Amanda (tirados da vinheta, com fundo transparente) |
 | `js/install.js` | Botão **Instalar app** (Android) e passo a passo do iPad; some quando já está aberto pelo ícone |
